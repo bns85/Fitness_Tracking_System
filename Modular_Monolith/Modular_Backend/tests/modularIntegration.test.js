@@ -4,6 +4,7 @@ const http = require("node:http");
 const { app } = require("../src/server");
 const burnCpu = require("../src/utils/burnCpu");
 const { getStrategy, supportedGoalTypes } = require("../src/modules/goals/strategies");
+const { closeSharedHandles } = require("./helpers/closeSharedHandles");
 
 describe("Modular Monolith Full Integration Test Suite", () => {
   let server;
@@ -20,6 +21,7 @@ describe("Modular Monolith Full Integration Test Suite", () => {
 
   after(async () => {
     await new Promise((resolve) => server.close(resolve));
+    closeSharedHandles();
   });
 
   function request(method, path, body = null, headers = {}) {
