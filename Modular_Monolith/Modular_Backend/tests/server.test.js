@@ -2,6 +2,7 @@ const { test, describe, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
 const { app } = require("../src/server");
+const { closeSharedHandles } = require("./helpers/closeSharedHandles");
 
 describe("Modular Monolith Scaffold Server Endpoints", () => {
   let server;
@@ -18,6 +19,7 @@ describe("Modular Monolith Scaffold Server Endpoints", () => {
 
   after(async () => {
     await new Promise((resolve) => server.close(resolve));
+    closeSharedHandles();
   });
 
   function get(path) {
