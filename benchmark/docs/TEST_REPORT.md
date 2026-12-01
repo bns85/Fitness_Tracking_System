@@ -1,6 +1,6 @@
-# PulseFlow — Independent Test Report
-
 <!-- AUDIT PROGRESS: phases done: 1, 2-Event-Driven, 2-Modular, 2-Microservices, 3, 4, 5 next: none — audit complete -->
+
+# PulseFlow — Independent Test Report
 
 Auditor: independent tester (no memory of earlier work).
 Method: only commands that were actually run are written below. Anything not run says NOT RUN and why.
