@@ -109,3 +109,8 @@ Set the Grafana time range to the times below to review a run.
 - Port: 5021
 - Stages: 10,50,100,200
 - CSV: benchmark/results/e1-micro_run3-levels.csv
+
+## Self-Test v3 — 2026-12-01
+- Result: self-test PASS 6 of 6
+- Variants checked: event, modular, micro
+- Loadgen version: v3-three-variant
