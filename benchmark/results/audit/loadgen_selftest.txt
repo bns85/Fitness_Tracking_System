@@ -1,0 +1,35 @@
+=========================================================
+Starting Load Generator v3 Self-Test (3-Variant Stubs)...
+=========================================================
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=selftest RUN_LABEL=t3
+Variants      : event, modular, micro
+Stages        : 15 users
+HOLD_S/WARMUP : 20/5s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /tmp/lg3self-gC2NZj/selftest-t3-levels.csv
+================================================
+[STAGE] Started users=15 (event,modular,micro) workers/variant=15 gen=1 burst=false
+[WARMUP] 15 users for 5s...
+[HOLD] 15 users for 20s (measuring)...
+[CSV] Appended 3 rows → /tmp/lg3self-gC2NZj/selftest-t3-levels.csv
+[STAGE SUMMARY] 15u [event] delivered=64 timeouts=0 p50=0.029s p95=0.03s
+[STAGE SUMMARY] 15u [modular] delivered=67 timeouts=0 p50=0.038s p95=0.042s
+[STAGE SUMMARY] 15u [micro] delivered=69 timeouts=0 p50=0.054s p95=0.059s
+[ALL STAGES COMPLETED] Results saved to /tmp/lg3self-gC2NZj/selftest-t3-levels.csv
+
+--- Self-Test Verification Results ---
+✓ PASS | Event-Driven delivery latency p95 < 0.25s (stub 20ms) (0.03s)
+✓ PASS | Modular Monolith delivery latency p95 < 0.25s (stub 30ms) (0.042s)
+✓ PASS | Microservices delivery latency p95 < 0.25s (stub 45ms) (0.059s)
+✓ PASS | Equal offered load across variants (within 10%) (event: 64, modular: 67, micro: 69)
+✓ PASS | Zero delivery timeouts across all variants (timeouts: event=0, modular=0, micro=0)
+✓ PASS | CSV metadata tags present (version, replicas, containers) (containers: micro=5, event=1)
+
+=========================================================
+RESULT: 6/6 CHECKS PASSED
+STATUS: PASS
+=========================================================
+

@@ -1,0 +1,11 @@
+cadvisor | cadvisor:8080 | cadvisor | - | down | Get "http://cadvisor:8080/metrics": dial tcp 192.168.65.254:
+csv-results | host.docker.internal:9101 | - | - | down | Get "http://host.docker.internal:9101/metrics": dial tcp 192
+event-app | event-app:5001 | event | app | up | 
+loadgen | host.docker.internal:9100 | - | - | down | Get "http://host.docker.internal:9100/metrics": dial tcp 192
+microservices | micro-telemetry:5022 | micro | telemetry | down | Get "http://micro-telemetry:5022/metrics": context deadline 
+microservices | micro-goal:5023 | micro | goal | down | Get "http://micro-goal:5023/metrics": dial tcp: lookup micro
+microservices | micro-notification:5024 | micro | notification | down | Get "http://micro-notification:5024/metrics": dial tcp: look
+microservices | micro-workout:5025 | micro | workout | down | Get "http://micro-workout:5025/metrics": dial tcp: lookup mi
+microservices | micro-gateway:5021 | micro | gateway | down | Get "http://micro-gateway:5021/metrics": context deadline ex
+modular-app | modular-app:5011 | modular | app | down | Get "http://modular-app:5011/metrics": context deadline exce
+polling-app | polling-app:5002 | polling | app | down | Get "http://polling-app:5002/metrics": dial tcp: lookup poll

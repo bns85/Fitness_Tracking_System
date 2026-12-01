@@ -1,0 +1,16 @@
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=smoke RUN_LABEL=event1
+Variants      : event
+Stages        : 10 users
+HOLD_S/WARMUP : 30/10s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : benchmark/results/audit/smoke-event1-levels.csv
+================================================
+[STAGE] Started users=10 (event) workers/variant=10 gen=1 burst=false
+[WARMUP] 10 users for 10s...
+[HOLD] 10 users for 30s (measuring)...
+[CSV] Appended 1 rows → benchmark/results/audit/smoke-event1-levels.csv
+[STAGE SUMMARY] 10u [event] delivered=20 timeouts=0 p50=0.043s p95=0.086s
+[ALL STAGES COMPLETED] Results saved to benchmark/results/audit/smoke-event1-levels.csv

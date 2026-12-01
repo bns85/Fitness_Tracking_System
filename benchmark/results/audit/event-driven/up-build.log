@@ -1,0 +1,79 @@
+ Image fitness_tracking_system-event-app Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 697B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 214B 0.0s done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:20-alpine
+#3 DONE 2.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 107B 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 16.89kB 0.0s done
+#5 DONE 0.0s
+
+#6 [1/5] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#6 resolve docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 0.1s done
+#6 DONE 0.1s
+
+#7 [2/5] WORKDIR /app
+#7 CACHED
+
+#8 [3/5] COPY package.json package-lock.json ./
+#8 CACHED
+
+#9 [4/5] RUN npm ci --omit=dev
+#9 CACHED
+
+#10 [5/5] COPY src ./src
+#10 DONE 0.1s
+
+#11 exporting to image
+#11 exporting layers 0.1s done
+#11 exporting manifest sha256:099b120e2e1ce90cc41338544102841cec586edbb612a3cf16aa4bbaa59cc19c 0.0s done
+#11 exporting config sha256:b5d1c514b2988812ac6279d8bdac7a39a3a387b65b910649cdf4e0562e543e16 0.0s done
+#11 exporting attestation manifest sha256:d44a5a420d3715c8dac8bd7142d90ad1b491719a8d025e0ce512ebedf47e720a 0.0s done
+#11 exporting manifest list sha256:a271267f1a4963687aa47dce6701a4da3d43acf17bea305a953b1cf151d44a73
+#11 exporting manifest list sha256:a271267f1a4963687aa47dce6701a4da3d43acf17bea305a953b1cf151d44a73 0.0s done
+#11 naming to docker.io/library/fitness_tracking_system-event-app:latest done
+#11 unpacking to docker.io/library/fitness_tracking_system-event-app:latest 0.1s done
+#11 DONE 0.4s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.1s
+ Image fitness_tracking_system-event-app Built 
+time="2026-12-01T18:37:40+05:30" level=warning msg="Found orphan containers (polling-app, redis-polling, mongo-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Network fitness_tracking_system_benchmark-net Creating 
+ Network fitness_tracking_system_benchmark-net Creating 
+ Network fitness_tracking_system_benchmark-net Created 
+ Network fitness_tracking_system_benchmark-net Created 
+ Container redis-event Creating 
+ Container benchmark-prometheus Creating 
+ Container mongo-event Creating 
+ Container mongo-event Created 
+ Container benchmark-prometheus Created 
+ Container benchmark-grafana Creating 
+ Container redis-event Created 
+ Container event-app Creating 
+ Container benchmark-grafana Created 
+ Container event-app Created 
+ Container redis-event Starting 
+ Container mongo-event Starting 
+ Container benchmark-prometheus Starting 
+ Container mongo-event Started 
+ Container redis-event Started 
+ Container mongo-event Waiting 
+ Container redis-event Waiting 
+ Container benchmark-prometheus Started 
+ Container benchmark-grafana Starting 
+ Container benchmark-grafana Started 
+ Container redis-event Healthy 
+ Container mongo-event Healthy 
+ Container event-app Starting 
+ Container event-app Started 

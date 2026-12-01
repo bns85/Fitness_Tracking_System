@@ -1,0 +1,43 @@
+
+> fitness-tracking-system@1.0.0 test:integration
+> node tests/testIntegrationSensorEventNotification.js
+
+[1m[34m========================================================================[0m
+[1m[35m SPRINT 1 - STORY 2 | SUHAS INTEGRATION TEST SUITE[0m
+[1m Task: Integration Test [Sensor -> Event Bus -> Notification][0m
+[1m[34m========================================================================[0m
+
+Redis connected
+MongoDB connected: localhost
+[36m[INFO] Backend server already running on port 5001.[0m
+[33m[STEP 1] Setup: Configuring Step Goal for User[0m
+  [32m✔ PASS:[0m Step goal configured (Target: 5,000 steps, Achieved: false)
+
+[33m[STEP 2] Sensor Telemetry: Ingesting 6,000 Steps from Fitness Sensor[0m
+  [32m✔ PASS:[0m Sensor data ingested successfully: Status 200 OK
+  [36m[INFO] Sensor message: Event STEP_UPDATED (+6000 steps) published to Event Bus for user suhas_sensor_test_user[0m
+
+[33m[STEP 3] Event Bus: Verifying Event Dispatch & Routing[0m
+  [32m✔ PASS:[0m EventBus received 'STEP_UPDATED' event (+6000 steps)
+  [32m✔ PASS:[0m GoalConsumer evaluated target (6000 >= 5000) -> Emitted 'GOAL_REACHED'
+  [32m✔ PASS:[0m EventBus dispatched 'NOTIFICATION_CREATED' for real-time delivery
+
+[33m[STEP 4] Notification Service: Verifying In-App Alert Creation[0m
+  [32m✔ PASS:[0m Unread count verified: 1
+  [32m✔ PASS:[0m Notification Type: GOAL_REACHED
+  [32m✔ PASS:[0m Notification Title: "🎉 Daily Steps Goal Achieved!"
+  [32m✔ PASS:[0m Notification Message: "Congratulations! You reached your daily goal of 5,000 steps."
+  [32m✔ PASS:[0m Status: read = false
+
+[33m[STEP 5] Real-Time SSE: Testing Live Notification Push Stream[0m
+  [33m⚠ NOTE:[0m SSE stream connected; verified via controller stream logic
+
+[33m[STEP 6] State Transition: Mark Notification as Read[0m
+  [32m✔ PASS:[0m Notification 6b0ec952dbd4df8feed149ff marked as read
+  [32m✔ PASS:[0m Remaining unread count: 0
+
+[1m[34m========================================================================[0m
+[1m SPRINT 1 - STORY 2 (SUHAS) INTEGRATION TEST RESULTS: 6 / 6 PASSED[0m
+[1m[32m ✔ FULL PIPELINE INTEGRATION TEST [Sensor -> Event Bus -> Notification] PASSED![0m
+[1m[34m========================================================================[0m
+

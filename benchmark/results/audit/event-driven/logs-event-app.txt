@@ -1,0 +1,5 @@
+event-app  | MongoDB connected: mongo-event
+event-app  | 🚀 Server running on http://localhost:5001
+event-app  | 📡 Test Dashboard: http://localhost:5001/api/dashboard/12345
+event-app  | 📡 Ingest Steps: POST http://localhost:5001/api/telemetry/steps
+event-app  | Redis connected

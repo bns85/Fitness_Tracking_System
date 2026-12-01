@@ -1,0 +1,58 @@
+
+> fitness-tracking-system@1.0.0 test:goals
+> node tests/testGoalFeature.js
+
+[1m[34m========================================================================[0m
+[1m[35m SET FITNESS GOAL - EVENT-DRIVEN TEST SUITE[0m
+[1m Coverage: CRUD + validation + progress + GOAL_REACHED + SSE + isolation[0m
+[1m[34m========================================================================[0m
+
+MongoDB connected: localhost
+[36m[INFO] Backend server already running on port 5001.[0m
+[33m[TEST 1] Goal Creation & Persistence[0m
+  [32m✔ PASS:[0m Daily steps goal created (target 10000, status 200)
+  [32m✔ PASS:[0m Daily calories goal created (target 100)
+  [32m✔ PASS:[0m GET /api/goals/:userId returns both persisted goals (count 2)
+
+[33m[TEST 2] Duplicate Goal Guard[0m
+  [32m✔ PASS:[0m Duplicate daily steps goal rejected with 409 DUPLICATE_GOAL
+  [32m✔ PASS:[0m Same type with different period (weekly) is allowed
+
+[33m[TEST 3] Payload Validation[0m
+  [32m✔ PASS:[0m Negative target rejected with 400
+  [32m✔ PASS:[0m Missing userId rejected with 400
+  [32m✔ PASS:[0m Invalid period rejected with 400
+
+[33m[TEST 4] Activity Progress: 20% -> 60% -> 100%[0m
+  [32m✔ PASS:[0m After 2000 steps: current 2000, 20%, active (got 2000/20%/active)
+  [32m✔ PASS:[0m After 6000 steps: current 6000, 60%, active (got 6000/60%/active)
+  [32m✔ PASS:[0m At target: current 10000, 100%, completed (got 10000/100%/completed)
+  [32m✔ PASS:[0m Calories goal completed by same event (current 150/100)
+
+[33m[TEST 5] GOAL_REACHED Notification (once per goal per period)[0m
+  [32m✔ PASS:[0m Exactly 2 GOAL_REACHED notifications created (steps + calories), unread=2
+  [32m✔ PASS:[0m Notification titles: "🎉 Daily Calories Goal Achieved!" | "🎉 Daily Steps Goal Achieved!" (unread)
+  [32m✔ PASS:[0m No duplicate notifications after further activity (unread still 2)
+
+[33m[TEST 6] Real-Time SSE Push (GOAL_REACHED via EventSource)[0m
+  [32m✔ PASS:[0m SSE client received GOAL_REACHED push in real time
+
+[33m[TEST 7] Weekly Goal Period[0m
+  [32m✔ PASS:[0m Weekly steps goal persisted with period="weekly" (current 10600, 21%)
+  [32m✔ PASS:[0m Weekly progress computed against the weekly target (not reached yet)
+
+[33m[TEST 8] User Isolation[0m
+  [32m✔ PASS:[0m Other user sees only its own goal (count 1); current user goals: calories:daily, distance:daily, steps:daily, steps:weekly
+  [32m✔ PASS:[0m Other user's goal does not leak into current user's list
+
+[33m[TEST 9] PUT Update / Complete / Deactivate[0m
+  [32m✔ PASS:[0m PUT raised target to 20000 and reset achievement (now 53%)
+  [32m✔ PASS:[0m POST /goals/:goalId/complete marks the goal completed
+  [32m✔ PASS:[0m GET /goals/:userId/active excludes completed goals (active: steps:weekly)
+  [32m✔ PASS:[0m Deactivated goal (active=false) disappears from goal list
+
+[1m[34m========================================================================[0m
+[1m SET GOAL (EVENT-DRIVEN) TEST RESULTS: 24 / 24 PASSED[0m
+[1m[32m ✔ ALL GOAL FEATURE TESTS PASSED![0m
+[1m[34m========================================================================[0m
+

@@ -1,0 +1,139 @@
+
+> fitness-tracking-system@1.0.0 test
+> node tests/runAllTests.js
+
+
+[1m[36m************************************************************************[0m
+[1m[36m    FITNESS TRACKING SYSTEM - SUHAS TEST RUNNER (SPRINT 1 & 2)    [0m
+[1m[36m    Member: Suhas (Architecture & Testing Specialist)                  [0m
+[1m[36m************************************************************************[0m
+
+[1m>>> RUNNING SUHAS TASK 1: SLOW NETWORK DASHBOARD TESTING (SPRINT 1 - STORY 1)...[0m
+
+[1m[34m========================================================================[0m
+[1m[36m SPRINT 1 - STORY 1 | SUHAS TESTING SUITE[0m
+[1m Task: Test Dashboard Under Slow Network Conditions[0m
+[1m[34m========================================================================[0m
+
+Redis connected
+MongoDB connected: localhost
+[36m[INFO] Backend server already running on port 5001.[0m
+[33m[TEST 1] Normal Fast Network Condition (Baseline)[0m
+  [32m✔ PASS:[0m Status 200 OK | Duration: 15ms | Source: cache
+
+[33m[TEST 2] Slow 3G Network Simulation (500ms Latency) - Cache Miss[0m
+  [32m✔ PASS:[0m Status 200 OK under 3G latency (510ms)
+  [32m✔ PASS:[0m Source: cache (Database query resolved successfully)
+
+[33m[TEST 3] Slow 3G Network Simulation - Cache Hit Performance[0m
+  [32m✔ PASS:[0m Status 200 OK | Source: cache (CQRS Cache served under slow network)
+  [32m✔ PASS:[0m Server processed request without re-querying MongoDB
+
+[33m[TEST 4] Extreme 2G Slow Network (1500ms Latency) & Payload Integrity[0m
+  [32m✔ PASS:[0m Request completed in 1508ms under 2G high latency
+  [32m✔ PASS:[0m Payload complete: Steps=7500, Calories=380
+  [32m✔ PASS:[0m No packet truncation or JSON corruption occurred
+
+[33m[TEST 5] Timeout Handling Verification[0m
+  [32m✔ PASS:[0m Dashboard responded well within 3000ms client timeout threshold (840ms)
+
+[1m[34m========================================================================[0m
+[1m SPRINT 1 - STORY 1 (SUHAS) TEST RESULTS: 5 / 5 PASSED[0m
+[1m[32m ✔ ALL SLOW NETWORK TESTS PASSED SUCCESSFULLY![0m
+[1m[34m========================================================================[0m
+
+
+[1m>>> RUNNING SUHAS TASK 2: SENSOR-EVENTBUS-NOTIFICATION INTEGRATION (SPRINT 1 - STORY 2)...[0m
+
+[1m[34m========================================================================[0m
+[1m[35m SPRINT 1 - STORY 2 | SUHAS INTEGRATION TEST SUITE[0m
+[1m Task: Integration Test [Sensor -> Event Bus -> Notification][0m
+[1m[34m========================================================================[0m
+
+MongoDB connected: localhost
+[36m[INFO] Backend server already running on port 5001.[0m
+[33m[STEP 1] Setup: Configuring Step Goal for User[0m
+  [32m✔ PASS:[0m Step goal configured (Target: 5,000 steps, Achieved: false)
+
+[33m[STEP 2] Sensor Telemetry: Ingesting 6,000 Steps from Fitness Sensor[0m
+  [32m✔ PASS:[0m Sensor data ingested successfully: Status 200 OK
+  [36m[INFO] Sensor message: Event STEP_UPDATED (+6000 steps) published to Event Bus for user suhas_sensor_test_user[0m
+
+[33m[STEP 3] Event Bus: Verifying Event Dispatch & Routing[0m
+  [32m✔ PASS:[0m EventBus received 'STEP_UPDATED' event (+6000 steps)
+  [32m✔ PASS:[0m GoalConsumer evaluated target (6000 >= 5000) -> Emitted 'GOAL_REACHED'
+  [32m✔ PASS:[0m EventBus dispatched 'NOTIFICATION_CREATED' for real-time delivery
+
+[33m[STEP 4] Notification Service: Verifying In-App Alert Creation[0m
+  [32m✔ PASS:[0m Unread count verified: 1
+  [32m✔ PASS:[0m Notification Type: GOAL_REACHED
+  [32m✔ PASS:[0m Notification Title: "🎉 Daily Steps Goal Achieved!"
+  [32m✔ PASS:[0m Notification Message: "Congratulations! You reached your daily goal of 5,000 steps."
+  [32m✔ PASS:[0m Status: read = false
+
+[33m[STEP 5] Real-Time SSE: Testing Live Notification Push Stream[0m
+  [33m⚠ NOTE:[0m SSE stream connected; verified via controller stream logic
+
+[33m[STEP 6] State Transition: Mark Notification as Read[0m
+  [32m✔ PASS:[0m Notification 6b0ec91fdbd4df8feed1494a marked as read
+  [32m✔ PASS:[0m Remaining unread count: 0
+
+[1m[34m========================================================================[0m
+[1m SPRINT 1 - STORY 2 (SUHAS) INTEGRATION TEST RESULTS: 6 / 6 PASSED[0m
+[1m[32m ✔ FULL PIPELINE INTEGRATION TEST [Sensor -> Event Bus -> Notification] PASSED![0m
+[1m[34m========================================================================[0m
+
+
+[1m>>> RUNNING SUHAS TASK 3: WORKOUT SESSION FLOW & RECOMMENDATIONS (SPRINT 2 - STORY 3)...[0m
+
+[1m[34m========================================================================[0m
+[1m[35m SPRINT 2 - STORY 3 | WORKOUT SESSION FLOW TEST SUITE[0m
+[1m Task: Workout API -> Event Bus -> Recommendation -> Notification[0m
+[1m[34m========================================================================[0m
+
+MongoDB connected: localhost
+[36m[INFO] Backend server already running on port 5001.[0m
+🏋️ [EVENT CONSUMER] Initializing Workout Event Listeners...
+[33m[STEP 1] Start Workout Session (POST /api/workout/start)[0m
+  [32m✔ PASS:[0m Workout created with status "in-progress" (201)
+
+[33m[STEP 2] Concurrency Protection: Duplicate Start Rejected[0m
+  [32m✔ PASS:[0m Second start blocked with 400: "Workout session already active"
+
+[33m[STEP 3] Live Metrics: Heart Rate + Calories During Session[0m
+  [32m✔ PASS:[0m Live totals accumulated: 470 kcal, avg HR 159 bpm
+
+[33m[STEP 4] Stop Workout: Summary + Recommendations + Notification[0m
+  [32m✔ PASS:[0m 200 OK with workoutSummary (status: completed, 0 min, 470 kcal, 159 bpm)
+  [32m✔ PASS:[0m Recommendations returned: 2
+      • High cardiovascular strain detected. Ensure proper rehydration with electrolytes and prioritize 24h muscle recovery.
+      • Outstanding calorie expenditure! Replenish with balanced carbohydrates and lean protein.
+  [32m✔ PASS:[0m In-app notification created: "🏋️ Workout Completed!"
+
+[33m[STEP 5] Event Bus: WORKOUT_STARTED -> WORKOUT_COMPLETED -> RECOMMENDATION_GENERATED[0m
+  [31m✘ FAIL:[0m Missing events: {"workoutStarted":false,"workoutCompleted":false,"recommendationGenerated":false,"notificationCreated":false}
+
+[33m[STEP 6] Idempotent Termination: Stop Without Active Session[0m
+  [32m✔ PASS:[0m Second stop rejected with 400: "No active workout found"
+
+[33m[STEP 7] Reads: Active Session + History + Persistence[0m
+  [32m✔ PASS:[0m Active session cleared (null) after completion
+  [32m✔ PASS:[0m History returns completed workout with 2 persisted recommendations
+
+[1m[34m========================================================================[0m
+[1m SPRINT 2 - STORY 3 (WORKOUT SERVICE) TEST RESULTS: 6 / 7 PASSED[0m
+[1m[31m ✘ SOME WORKOUT TESTS FAILED.[0m
+[1m[34m========================================================================[0m
+
+
+[1m[36m========================================================================[0m
+[1m  FINAL SUMMARY FOR MEMBER 4 (SUHAS) DELIVERABLES[0m
+[1m[36m========================================================================[0m
+  Story 1 (Slow Network Conditions) : 5/5 Passed
+  Story 2 (Pipeline Integration)    : 6/6 Passed
+  Story 3 (Workout Session Flow)    : 6/7 Passed
+  Overall Tests Passed             : 17 / 18
+  Total Execution Time             : 6.63s
+
+  [1m[31m❌ SOME TESTS DID NOT PASS. PLEASE CHECK LOGS ABOVE. ❌[0m
+

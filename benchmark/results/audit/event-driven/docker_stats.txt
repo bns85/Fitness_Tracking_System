@@ -1,0 +1,6 @@
+event-app	8.55%	43.07MiB / 7.614GiB	0.55%
+benchmark-grafana	0.07%	67.63MiB / 7.614GiB	0.87%
+redis-event	1.72%	3.555MiB / 7.614GiB	0.05%
+benchmark-prometheus	0.76%	31.7MiB / 7.614GiB	0.41%
+mongo-event	29.44%	181.1MiB / 7.614GiB	2.32%
+chanakya-postgres	0.00%	41.57MiB / 7.614GiB	0.53%

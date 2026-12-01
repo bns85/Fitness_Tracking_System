@@ -1,6 +1,6 @@
 # PulseFlow — Independent Test Report
 
-<!-- AUDIT PROGRESS: phases done: 1 next: 2 (Event-Driven) -->
+<!-- AUDIT PROGRESS: phases done: 1, 2-Event-Driven next: 2-Modular Monolith -->
 
 Auditor: independent tester (no memory of earlier work).
 Method: only commands that were actually run are written below. Anything not run says NOT RUN and why.
@@ -101,5 +101,189 @@ Nothing had to be looked up on another branch: every expected file is present on
 - All expected folders/files EXIST on the branch.
 - All three expected tags EXIST; all local branches merged.
 - Warning: 29 Dataset CSV files (589 MB) are committed to git.
+
+---
+
+## Phase 2 — Event-Driven (port 5001)
+
+Docker note: `docker` is NOT on PATH in this WSL distro (`The command 'docker' could not be found in this
+WSL 2 distro`). The working binary is `docker.exe`. Every command below therefore used
+`DOCKER=/mnt/c/Users/soura/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe`.
+Docker Desktop was NOT running at the start of the audit; the auditor started it (no application file touched)
+and waited until `docker info` returned `29.7.2`.
+
+### 2.E1 Build and start
+
+Exact command and real timing:
+
+```
+$ "$DOCKER" compose down                       # stop the stale auto-started containers (no -v)
+$ start=$(date +%s); "$DOCKER" compose up -d --build; end=$(date +%s)
+=== BUILD SECONDS: 14 ===
+```
+
+`up -d --build` printed `Image fitness_tracking_system-event-app Building` … `Built` (14 s total, image layers
+mostly cached). Compose printed one warning:
+`Found orphan containers (polling-app, redis-polling, mongo-polling) for this project` — the polling services
+were removed from the compose file but their old containers still exist. **They were NOT removed** (legacy evidence).
+
+`docker compose ps` (saved in `benchmark/results/audit/event-driven/compose-ps.txt`):
+
+```
+benchmark-grafana      Up About a minute   0.0.0.0:3000->3000/tcp
+benchmark-prometheus   Up About a minute   0.0.0.0:9090->9090/tcp
+event-app              Up About a minute (healthy)   0.0.0.0:5001->5001/tcp
+mongo-event            Up About a minute (healthy)   127.0.0.1:27019->27017/tcp
+redis-event            Up About a minute (healthy)   6379/tcp
+```
+
+`docker compose logs --tail=40 event-app` (`benchmark/results/audit/event-driven/logs-event-app.txt`):
+
+```
+event-app  | MongoDB connected: mongo-event
+event-app  | 🚀 Server running on http://localhost:5001
+event-app  | 📡 Test Dashboard: http://localhost:5001/api/dashboard/12345
+event-app  | 📡 Ingest Steps: POST http://localhost:5001/api/telemetry/steps
+event-app  | Redis connected
+```
+
+Real-DB check: `docker logs event-app | grep -inE "mock|in-memory|fallback"` → **no matches**. `MongoDB connected:
+mongo-event` is the real host name from compose. **PASS — real Mongo and real Redis.**
+
+### 2.E2 Endpoints
+
+| Check | Command | Real output | Verdict |
+|---|---|---|---|
+| `/health` | `curl -s -w "%{http_code}" localhost:5001/health` | `{"status":"ok","timestamp":"2026-12-01T13:08:59.180Z"}` `HTTP 200` | PASS |
+| `/api/meta` | `curl localhost:5001/api/meta` | `{"name":"PulseFlow","version":"1.0.0","style":"event-driven","variant":"event"}` `HTTP 200` | PASS (names the style) |
+| `/metrics` | `curl localhost:5001/metrics` | `http_request_duration_seconds` present (38 lines); `db_operations_total` present. Immediately after start `db_operations_total` had 0 samples; after the behaviour flow it had 6 label sets, e.g. `db_operations_total{op="save",...} 71`, `...{op="find",...} 143` | PASS |
+| Extra | — | `events_published_total` (STEP_UPDATED 20, GOAL_REACHED 11 …), `notification_listeners` present, labels `variant="event" service="app"` | PASS |
+
+Saved: `benchmark/results/audit/event-driven/` (`compose-ps.txt`, `logs-event-app.txt`, `logs-dbs.txt`).
+
+### 2.E3 Frontend
+
+| File | `curl -o /dev/null -w "%{http_code}"` |
+|---|---|
+| `/` (index.html) | **200** (12822 bytes) |
+| `/config.js` | 200 |
+| `/app.js` | 200 |
+| `/styles.css` | 200 |
+| `/compare.html` | 200 |
+
+Headless browser: Playwright is installed but cannot run — `npx playwright --version` →
+`You are running Node.js 18.19.1. Playwright requires Node.js 20 or higher.` Google Chrome for Windows IS present,
+so the auditor used `chrome.exe --headless=new --screenshot=…` (background, 20 s page budget).
+
+Screenshot saved: **`benchmark/results/audit/event-driven/screenshot_index.png`**. It shows the real app:
+sidebar (Overview / Activity / Goals / Workout / Insights), badge `ARCHITECTURE: EVENT-DRIVEN`, user `1503960366`,
+`DAILY STEPS 64 / 10,000`, `STEPS 64`, `ACTIVE CALORIES 14`, `DISTANCE 0.00 km`, `Workout session — No active session`.
+No error overlay visible.
+
+**Console errors: NOT CAPTURED.** Chrome was driven from WSL without the DevTools protocol, so JS console output was
+not readable. Manual steps for the human are in section 3 of this report.
+
+### 2.E4 Behaviour flow (new userId every time)
+
+Script written by the auditor: `benchmark/audit/behaviour_flow.sh`.
+Full output: `benchmark/results/audit/event-driven/behaviour_flow.txt`.
+User: `audit-event-1796130869-20518`.
+
+| # | Step | Real result | Verdict |
+|---|---|---|---|
+| 1 | dashboard before | `HTTP 200`, `latestActivity: null`, `goals: []` | PASS |
+| 2 | create **daily** goal (steps 5000) | `HTTP 200`, `success:true`, raw goal doc with `_id`, `period:"daily"` | PASS |
+| 3 | create **weekly** goal (steps 20000) | `HTTP 200`, `period:"weekly"` | PASS |
+| 4 | list goals | `HTTP 200`, 2 goal **views** with `goalId/percentage/remaining/status` | PASS |
+| 5 | open SSE `GET /api/notifications/:userId/stream` | connected | PASS |
+| 6 | 3 × POST steps 2000 | `HTTP 200` each, `"Event STEP_UPDATED … published to Event Bus"` | PASS |
+| 7 | SSE content | `event: notification` + `{"type":"GOAL_REACHED","title":"🎉 Daily Steps Goal Achieved!", …}` — **GOAL_REACHED count = 1** | **PASS** |
+| 8 | list notifications | `HTTP 200`, 1 GOAL_REACHED | PASS |
+| 9/10 | unread-count 1 → mark read → unread-count 0 | `HTTP 200` both | PASS |
+| 11 | dashboard after steps, read twice | first `source:"database"` total **6000**; 2 s later `source:"cache"` total **6000** — cache key invalidated correctly | **PASS** |
+| 12 | workout start | `HTTP 201`, `status:"in-progress"` | PASS |
+| 13 | live metrics ×2 | `HTTP 200`, calories 20→40, steps 300→600 | PASS |
+| 14 | workout active | `HTTP 200` | PASS |
+| 15 | workout stop | `HTTP 200`, `workoutSummary.status:"completed"`, **recommendations: ["Optimal aerobic fat-burn zone maintained! …"]**, `inAppNotification WORKOUT_COMPLETED` | **PASS (result stored)** |
+| 16 | workout history | `HTTP 200`, count 1, status `completed` with recommendations | PASS |
+| 17 | dashboard after workout | steps **6000 → 6600**, calories 30 → 70, workout appears in `recentWorkouts` | PASS |
+| 18 | bad body | POST steps without userId → **400** `{"success":false,"message":"userId and steps are required"}`; POST goal without target → **400** with `errors[]` | PASS |
+| 19 | unknown route | `/api/does-not-exist` → **404**, `/nope` → **404** (Express HTML body) | PASS |
+| 20 | meta | `HTTP 200`, `style:"event-driven"` | PASS |
+
+### 2.E5 Contract tests
+
+| Test file | Command | Result |
+|---|---|---|
+| `benchmark/contract/contract.js` | `BASE_URL=http://localhost:5001/api node benchmark/contract/contract.js` | **13/14 passed, 1 failed** (exit code printed 0) |
+| `benchmark/contract/contract.test.js` | `BASE_URL=http://localhost:5001/api node --test benchmark/contract/contract.test.js` | **16 passed, 2 failed, 0 skipped** |
+
+First failure message (`contract.js`):
+
+```
+✗ FAIL | 4.1 Dashboard totals reflect ingested steps (>= 1500) (steps=0)
+Result for http://localhost:5001/api: 13/14 checks passed (FAILURES DETECTED)
+```
+
+Failures in `contract.test.js` (saved in `benchmark/results/audit/event-driven/contract_test.txt`):
+
+```
+not ok 7 - 2.5 GET /api/goals/:userId returns goal view models
+    error: 'Created goal must be present in goals list'
+not ok 13 - 4.1 GET /api/dashboard/:userId reflects ingested telemetry totals
+    error: 'Dashboard steps should reflect at least 1500, got undefined'
+```
+
+Root cause found (the APP is right, the TESTS are wrong):
+* test 2.5 looks for `g._id || g.id`, but goal **views** expose `goalId` — exactly what `API_CONTRACT.md` §3.2 documents;
+* test 4.1 reads `data.totalSteps` / `data.activity.totalSteps`, but the dashboard returns
+  `data.latestActivity.steps` — exactly what `API_CONTRACT.md` §3.4 documents.
+Both test files (`contract.js:131`, `contract.test.js:302`) use the wrong field path. Reproduced twice in a row
+(4.1 failed on both runs), so it is deterministic, not a race.
+
+### 2.E6 Unit / integration tests of the style
+
+| Command (in `Event_Driven/Event_Backend`) | Result | Exit code |
+|---|---|---|
+| `npm test` | Story 1 `5/5`, Story 2 `6/6`, Story 3 `6/7` → **Overall 17 / 18** | **1** |
+| `npm run test:goals` (`tests/testGoalFeature.js`) | **24 / 24 PASSED** | 0 |
+| `npm run test:integration` (`tests/testIntegrationSensorEventNotification.js`) | **6 / 6 PASSED** | 0 |
+
+The single failure (`benchmark/results/audit/event-driven/npm_test.txt`):
+
+```
+[STEP 5] Event Bus: WORKOUT_STARTED -> WORKOUT_COMPLETED -> RECOMMENDATION_GENERATED
+✘ FAIL: Missing events: {"workoutStarted":false,"workoutCompleted":false,"recommendationGenerated":false,"notificationCreated":false}
+```
+
+Root cause: the log line above it says `[INFO] Backend server already running on port 5001.`.
+`tests/testWorkoutFlow.js:97` detects the **container** on 5001 and reuses it for the HTTP calls, but it then
+subscribes to its own in-process `eventBus` (`tests/testWorkoutFlow.js:153-162`). Events fired inside the
+container can never reach the test process, so STEP 5 can never pass while the stack is up.
+**Not an application bug — a test-harness limitation.** It would pass only with no server on 5001 and a DB the
+test can reach (the fallback default is `mongodb://localhost:27017/fitness_tracker`, i.e. the silent mock path).
+
+### 2.E7 Event-Driven specific checks
+
+| Check | Evidence | Verdict |
+|---|---|---|
+| Ingest answers **before** saving | `src/routes/telemetry.js` publishes `STEP_UPDATED` then `res.json(...)` with no await of any DB write. Measured: `POST /api/telemetry/steps` answered in **20 ms**; the dashboard read immediately after already showed 500 steps (the async consumer had finished by then, ~30 ms later). So the answer never waits for the save. | PASS |
+| `GOAL_CPU_MS` exists, default 0 | `src/utils/goalProgress.js:126` → `Number(process.env.GOAL_CPU_MS \|\| 0)`; compose sets `GOAL_CPU_MS: "10"` | PASS |
+| Dashboard cache key consistent | controller caches `dashboard:${userId}` (`dashboardController.js:13`); consumer deletes **both** `dashboard:${userId}:${date}` and `dashboard:${userId}` (`goalConsumer.js:41-43` and again after goal evaluation). Live test: read (0 steps) → 3 × 2000 steps → read again = **6000** within 2 s, `source:"database"` (cache was invalidated), then `source:"cache"` with the same 6000 | PASS — the old inconsistency is fixed |
+| Workout stop stores the result | `workoutController.js:217-225` sets `status:"completed"` and `await workout.save()` **before** responding; `GET /workout/history` returned the completed workout with 2 persisted recommendations | PASS — fixed |
+
+### 2.E8 Idle resource use (command: `docker stats --no-stream`, saved in `docker_stats.txt`)
+
+```
+event-app           8.55%   43.07MiB / 7.614GiB   0.55%
+mongo-event        29.44%  181.1MiB / 7.614GiB   2.32%
+redis-event         1.72%    3.555MiB / 7.614GiB  0.05%
+benchmark-grafana   0.07%   67.63MiB / 7.614GiB   0.87%
+benchmark-prometheus 0.76%  31.7MiB / 7.614GiB    0.41%
+```
+
+Mongo CPU is high (29 %) because the audit's own test traffic was still being written; treat as "idle after test traffic".
+
+### Phase 2 verdict — Event-Driven: **PASS** (2 test-code defects, 0 application defects found)
 
 ---

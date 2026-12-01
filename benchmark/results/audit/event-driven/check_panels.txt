@@ -1,0 +1,79 @@
+dashboard : ECS351: Event-Driven vs Polling Architectural Comparison
+window    : 2026-12-01T13:03:40.570Z -> 2026-12-01T13:33:40.570Z (step 15s)
+prometheus: http://localhost:9090
+
+OK    # 3 Notification Delivery Latency (p50, p95, p99) — log scale (3/6 queries OK)
+  OK  histogram_quantile(0.50, sum by(le) (rate(notify_delivery_seconds_bucket{variant="event"}[1m])))
+  OK  histogram_quantile(0.95, sum by(le) (rate(notify_delivery_seconds_bucket{variant="event"}[1m])))
+  OK  histogram_quantile(0.99, sum by(le) (rate(notify_delivery_seconds_bucket{variant="event"}[1m])))
+  EMPTY  histogram_quantile(0.50, sum by(le) (rate(notify_delivery_seconds_bucket{variant="polling"}[1m])))
+  EMPTY  histogram_quantile(0.95, sum by(le) (rate(notify_delivery_seconds_bucket{variant="polling"}[1m])))
+  EMPTY  histogram_quantile(0.99, sum by(le) (rate(notify_delivery_seconds_bucket{variant="polling"}[1m])))
+OK    # 4 Mean Delivery Latency & Notification Timeout Rate (1/2 queries OK)
+  OK  sum by(variant)(rate(notify_delivery_seconds_sum[1m])) / sum by(variant)(rate(notify_delivery_seconds_count...
+  EMPTY  sum by(variant)(rate(notify_timeouts_total[1m]))
+OK    # 5 Simulated Clients (loadgen_clients) (1/1 queries OK)
+  OK  max by(variant)(loadgen_clients)
+OK    # 7 Ingest Latency (p50, p95, p99) (3/6 queries OK)
+  OK  histogram_quantile(0.50, sum by(le) (rate(http_request_duration_seconds_bucket{variant="event",method="POST...
+  OK  histogram_quantile(0.95, sum by(le) (rate(http_request_duration_seconds_bucket{variant="event",method="POST...
+  OK  histogram_quantile(0.99, sum by(le) (rate(http_request_duration_seconds_bucket{variant="event",method="POST...
+  EMPTY  histogram_quantile(0.50, sum by(le) (rate(http_request_duration_seconds_bucket{variant="polling",method="PO...
+  EMPTY  histogram_quantile(0.95, sum by(le) (rate(http_request_duration_seconds_bucket{variant="polling",method="PO...
+  EMPTY  histogram_quantile(0.99, sum by(le) (rate(http_request_duration_seconds_bucket{variant="polling",method="PO...
+OK    # 8 Ingest throughput (same offered load by design) (1/2 queries OK)
+  OK  sum(rate(http_request_duration_seconds_count{variant="event",method="POST",route="/telemetry/steps",status!...
+  EMPTY  sum(rate(http_request_duration_seconds_count{variant="polling",method="POST",route="/steps/:userId",status!...
+OK    #23 Total HTTP requests/s per variant (includes poll requests) (1/3 queries OK)
+  OK  sum(rate(http_request_duration_seconds_count{variant="event",status!~"5.."}[30s]))
+  EMPTY  sum(rate(http_request_duration_seconds_count{variant="polling",status!~"5.."}[30s]))
+  EMPTY  sum(rate(http_request_duration_seconds_count{variant="polling",route="/notifications/:userId/poll",status!~...
+OK    # 9 Error Rate % (5xx Share) (2/2 queries OK)
+  OK  100 * sum(rate(http_request_duration_seconds_count{variant="event",status=~"5.."}[30s])) / sum(rate(http_re...
+  OK  100 * sum(rate(http_request_duration_seconds_count{variant="polling",status=~"5.."}[30s])) / sum(rate(http_...
+OK    #10 Latency Degradation % of Ingest p95 vs Baseline (2/3 queries OK)
+  OK  100 * ((histogram_quantile(0.95, sum by(le) (rate(http_request_duration_seconds_bucket{variant="event",meth...
+  EMPTY  100 * ((histogram_quantile(0.95, sum by(le) (rate(http_request_duration_seconds_bucket{variant="polling",me...
+  OK  vector(20)
+OK    #11 Event-Loop Lag p99 (1/2 queries OK)
+  OK  max by(variant)(nodejs_eventloop_lag_p99_seconds{variant="event"})
+  EMPTY  max by(variant)(nodejs_eventloop_lag_p99_seconds{variant="polling"})
+OK    #13 CPU Cores Used per App (1/2 queries OK)
+  OK  sum by(variant)(rate(process_cpu_seconds_total{job="event-app"}[30s]))
+  EMPTY  sum by(variant)(rate(process_cpu_seconds_total{job="polling-app"}[30s]))
+OK    #14 Memory RSS per App (1/2 queries OK)
+  OK  sum by(variant)(process_resident_memory_bytes{job="event-app"})
+  EMPTY  sum by(variant)(process_resident_memory_bytes{job="polling-app"})
+OK    #15 Throughput per CPU Core — per INGEST request (ingest req/s / core) (1/2 queries OK)
+  OK  sum(rate(http_request_duration_seconds_count{variant="event",method="POST",route="/telemetry/steps"}[30s]))...
+  EMPTY  sum(rate(http_request_duration_seconds_count{variant="polling",method="POST",route="/steps/:userId"}[30s]))...
+OK    #16 CPU-ms per INGEST request (not per poll) (1/2 queries OK)
+  OK  1000 * sum(rate(process_cpu_seconds_total{job="event-app"}[30s])) / sum(rate(http_request_duration_seconds_...
+  EMPTY  1000 * sum(rate(process_cpu_seconds_total{job="polling-app"}[30s])) / sum(rate(http_request_duration_second...
+OK    #17 DB Operations/s by Op (Reads vs Writes) (2/4 queries OK)
+  OK  sum by(op)(rate(db_operations_total{variant="event",op=~"find|findOne|countDocuments|aggregate"}[30s]))
+  OK  sum by(op)(rate(db_operations_total{variant="event",op=~"save|findOneAndUpdate|updateOne|updateMany|deleteO...
+  EMPTY  sum by(op)(rate(db_operations_total{variant="polling",op=~"find|findOne|countDocuments|aggregate"}[30s]))
+  EMPTY  sum by(op)(rate(db_operations_total{variant="polling",op=~"save|findOneAndUpdate|updateOne|updateMany|delet...
+OK    #18 DB Operations per Delivered Notification (1/2 queries OK)
+  OK  sum(rate(db_operations_total{variant="event"}[1m])) / sum(rate(notify_delivered_total{variant="event"}[1m]))
+  EMPTY  sum(rate(db_operations_total{variant="polling"}[1m])) / sum(rate(notify_delivered_total{variant="polling"}[...
+EMPTY #19 cAdvisor (Linux only, empty on Docker Desktop) (0/4 queries OK)
+  EMPTY  sum by(name)(rate(container_cpu_usage_seconds_total{name=~".*event-app.*"}[30s]))
+  EMPTY  sum by(name)(rate(container_cpu_usage_seconds_total{name=~".*polling-app.*"}[30s]))
+  EMPTY  sum by(name)(container_memory_working_set_bytes{name=~".*event-app.*"})
+  EMPTY  sum by(name)(container_memory_working_set_bytes{name=~".*polling-app.*"})
+EMPTY #21 Empty-poll share (%) — loadgen vs app cross-check (0/2 queries OK)
+  EMPTY  100 * sum(rate(poll_empty_total{variant="polling"}[1m])) / sum(rate(poll_requests_total{variant="polling"}[...
+  EMPTY  100 * sum(rate(poll_responses_total{variant="polling",has_new="false"}[30s])) / sum(rate(poll_responses_tot...
+EMPTY #24 Poll request intensity (req/s) & delivery rate (0/3 queries OK)
+  EMPTY  sum(rate(http_request_duration_seconds_count{variant="polling",route="/notifications/:userId/poll"}[30s]))
+  EMPTY  sum(rate(poll_requests_total{variant="polling"}[1m]))
+  EMPTY  sum(rate(notify_delivered_total{variant="polling"}[1m]))
+OK    #22 Event Mechanism: Events Published & SSE Listeners (2/2 queries OK)
+  OK  sum by(event)(rate(events_published_total{variant="event"}[30s]))
+  OK  max(notification_listeners{variant="event"})
+
+Summary: 16 OK, 3 EMPTY, 0 ERROR panels (5 row/text panels without queries skipped)
+EMPTY panels: cAdvisor (Linux only, empty on Docker Desktop) | Empty-poll share (%) — loadgen vs app cross-check | Poll request intensity (req/s) & delivery rate
+RESULT: FAIL (only cAdvisor panels may be EMPTY and no ERROR panels allowed)
