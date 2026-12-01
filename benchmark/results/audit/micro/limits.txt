@@ -1,0 +1,5 @@
+/gateway cpus=100000000 mem=268435456 memswap=536870912
+/telemetry-service cpus=250000000 mem=536870912 memswap=1073741824
+/goal-service cpus=350000000 mem=536870912 memswap=1073741824
+/notification-service cpus=200000000 mem=536870912 memswap=1073741824
+/workout-service cpus=100000000 mem=536870912 memswap=1073741824

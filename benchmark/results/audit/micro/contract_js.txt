@@ -1,0 +1,21 @@
+
+=============================================================
+Refereeing Contract: http://localhost:5021/api
+Test User ID:        contract-user-1796133579275-635
+=============================================================
+✓ PASS | 1.1 GET /health returns 200 with status ok 
+✓ PASS | 1.2 GET /api/meta returns agreed schema (style=microservices)
+✓ PASS | 2.1 Reject invalid goal type with 400 
+✓ PASS | 2.2 Reject negative goal target with 400 
+✓ PASS | 2.3 Create period-aware daily goal 
+✓ PASS | 2.4 Duplicate active goal returns 409 
+✓ PASS | 2.5 GET /api/goals/:userId returns goal list 
+✓ PASS | 3.1 Ingest steps (POST /api/telemetry/steps) returns 200 
+✓ PASS | 3.2 GET /api/notifications/:userId returns array 
+✗ FAIL | 4.1 Dashboard totals reflect ingested steps (>= 1500) (steps=0)
+✓ PASS | 5.1 Start live workout (POST /api/workout/start) 
+✓ PASS | 5.2 Stop workout and update totals (POST /api/workout/stop) 
+✓ PASS | 5.3 Active workout is null after stop 
+✓ PASS | 6.1 Nonexistent path returns 404 
+
+Result for http://localhost:5021/api: 13/14 checks passed (FAILURES DETECTED)

@@ -1,0 +1,449 @@
+ Image fitness_tracking_system-goal-service Building 
+ Image fitness_tracking_system-telemetry-service Building 
+ Image fitness_tracking_system-notification-service Building 
+ Image fitness_tracking_system-gateway Building 
+ Image fitness_tracking_system-workout-service Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 3.18kB done
+#1 DONE 0.0s
+
+#2 [workout-service internal] load build definition from Dockerfile
+#2 transferring dockerfile: 381B 0.0s done
+#2 DONE 0.2s
+
+#3 [notification-service internal] load build definition from Dockerfile
+#3 transferring dockerfile: 416B 0.0s done
+#3 DONE 0.2s
+
+#4 [telemetry-service internal] load build definition from Dockerfile
+#4 transferring dockerfile: 395B 0.0s done
+#4 DONE 0.2s
+
+#5 [goal-service internal] load build definition from Dockerfile
+#5 transferring dockerfile: 375B 0.0s done
+#5 DONE 0.2s
+
+#6 [gateway internal] load build definition from Dockerfile
+#6 transferring dockerfile: 355B 0.0s done
+#6 DONE 0.2s
+
+#7 [gateway internal] load metadata for docker.io/library/node:20-alpine
+#7 DONE 1.9s
+
+#8 [gateway internal] load .dockerignore
+#8 transferring context: 92B done
+#8 DONE 0.0s
+
+#9 [goal-service internal] load build context
+#9 DONE 0.0s
+
+#10 [gateway internal] load build context
+#10 DONE 0.0s
+
+#11 [workout-service internal] load build context
+#11 DONE 0.0s
+
+#12 [telemetry-service internal] load build context
+#12 DONE 0.0s
+
+#13 [notification-service internal] load build context
+#13 DONE 0.0s
+
+#14 [telemetry-service 1/9] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#14 resolve docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 0.0s done
+#14 resolve docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 0.0s done
+#14 DONE 0.1s
+
+#15 [goal-service 2/9] WORKDIR /app
+#15 CACHED
+
+#13 [notification-service internal] load build context
+#13 ...
+
+#12 [telemetry-service internal] load build context
+#12 transferring context: 74.35kB 0.1s done
+#12 DONE 0.2s
+
+#11 [workout-service internal] load build context
+#11 transferring context: 72.66kB 0.1s done
+#11 DONE 0.2s
+
+#13 [notification-service internal] load build context
+#13 transferring context: 71.34kB 0.1s done
+#13 DONE 0.2s
+
+#9 [goal-service internal] load build context
+#9 transferring context: 73.93kB 0.1s done
+#9 DONE 0.2s
+
+#10 [gateway internal] load build context
+#10 transferring context: 44.63kB 0.1s done
+#10 DONE 0.3s
+
+#16 [workout-service 3/9] COPY workout-service/package*.json ./workout-service/
+#16 DONE 0.1s
+
+#17 [gateway 3/9] COPY gateway/package*.json ./gateway/
+#17 DONE 0.1s
+
+#18 [telemetry-service 3/9] COPY telemetry-service/package*.json ./telemetry-service/
+#18 DONE 0.2s
+
+#19 [goal-service 3/9] COPY goal-service/package*.json ./goal-service/
+#19 DONE 0.1s
+
+#20 [notification-service 3/9] COPY notification-service/package*.json ./notification-service/
+#20 DONE 0.1s
+
+#21 [gateway 4/9] WORKDIR /app/gateway
+#21 ...
+
+#22 [workout-service 4/9] WORKDIR /app/workout-service
+#22 DONE 0.2s
+
+#23 [telemetry-service 4/9] WORKDIR /app/telemetry-service
+#23 DONE 0.2s
+
+#24 [goal-service 4/9] WORKDIR /app/goal-service
+#24 DONE 0.2s
+
+#25 [notification-service 4/9] WORKDIR /app/notification-service
+#25 DONE 0.2s
+
+#21 [gateway 4/9] WORKDIR /app/gateway
+#21 DONE 0.2s
+
+#26 [notification-service 5/9] RUN npm ci --omit=dev
+#26 ...
+
+#27 [gateway 5/9] RUN npm ci --omit=dev
+#27 6.368 npm warn deprecated prom-client@15.1.3: prom-client has been replaced by @prometheus-io/client
+#27 ...
+
+#26 [notification-service 5/9] RUN npm ci --omit=dev
+#26 6.916 npm warn deprecated prom-client@15.1.3: prom-client has been replaced by @prometheus-io/client
+#26 ...
+
+#27 [gateway 5/9] RUN npm ci --omit=dev
+#27 8.586 
+#27 8.586 added 74 packages, and audited 75 packages in 7s
+#27 8.586 
+#27 8.586 19 packages are looking for funding
+#27 8.586   run `npm fund` for details
+#27 8.588 
+#27 8.588 found 0 vulnerabilities
+#27 8.591 npm notice
+#27 8.591 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+#27 8.591 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#27 8.591 npm notice To update run: npm install -g npm@12.2.3
+#27 8.591 npm notice
+#27 DONE 9.1s
+
+#28 [goal-service 5/9] RUN npm ci --omit=dev
+#28 6.627 npm warn deprecated prom-client@15.1.3: prom-client has been replaced by @prometheus-io/client
+#28 9.058 
+#28 9.058 added 92 packages, and audited 93 packages in 8s
+#28 9.058 
+#28 9.058 19 packages are looking for funding
+#28 9.058   run `npm fund` for details
+#28 9.061 
+#28 9.061 found 0 vulnerabilities
+#28 9.067 npm notice
+#28 9.067 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+#28 9.067 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#28 9.067 npm notice To update run: npm install -g npm@12.2.3
+#28 9.067 npm notice
+#28 DONE 9.2s
+
+#29 [gateway 6/9] COPY gateway/ ./
+#29 DONE 0.2s
+
+#30 [goal-service 6/9] WORKDIR /app
+#30 DONE 0.2s
+
+#31 [gateway 7/9] WORKDIR /app
+#31 DONE 0.1s
+
+#32 [gateway 8/9] COPY shared/ ./shared/
+#32 DONE 0.1s
+
+#33 [goal-service 7/9] COPY goal-service/ ./goal-service/
+#33 DONE 0.1s
+
+#34 [goal-service 8/9] COPY shared/ ./shared/
+#34 DONE 0.1s
+
+#35 [gateway 9/9] WORKDIR /app/gateway
+#35 DONE 0.1s
+
+#36 [goal-service 9/9] WORKDIR /app/goal-service
+#36 DONE 0.1s
+
+#37 [goal-service] exporting to image
+#37 exporting layers
+#37 ...
+
+#38 [workout-service 5/9] RUN npm ci --omit=dev
+#38 6.925 npm warn deprecated prom-client@15.1.3: prom-client has been replaced by @prometheus-io/client
+#38 ...
+
+#39 [telemetry-service 5/9] RUN npm ci --omit=dev
+#39 7.037 npm warn deprecated prom-client@15.1.3: prom-client has been replaced by @prometheus-io/client
+#39 ...
+
+#40 [gateway] exporting to image
+#40 exporting layers 1.8s done
+#40 exporting manifest sha256:c2627f3f075ab202daf1f8d885a2c947c26499ca6d1f3ce0ccdc805886b96e15 0.0s done
+#40 exporting config sha256:be362b46df647a09f576e1f718f5b353f2f3bc7dacecc51b4125cb6976304e81 0.0s done
+#40 exporting attestation manifest sha256:690b1e0ee278ec86b1c9408a5164c1032cad402c41e7f36cb6024ec78915c3cb
+#40 exporting attestation manifest sha256:690b1e0ee278ec86b1c9408a5164c1032cad402c41e7f36cb6024ec78915c3cb 0.0s done
+#40 exporting manifest list sha256:28844cd92e45a48c46b691db7dbf251123d479802a8db581c55650a839c3ab5f 0.1s done
+#40 naming to docker.io/library/fitness_tracking_system-gateway:latest
+#40 ...
+
+#26 [notification-service 5/9] RUN npm ci --omit=dev
+#26 11.50 
+#26 11.50 added 101 packages, and audited 102 packages in 10s
+#26 11.50 
+#26 11.50 20 packages are looking for funding
+#26 11.50   run `npm fund` for details
+#26 11.50 
+#26 11.50 found 0 vulnerabilities
+#26 11.51 npm notice
+#26 11.51 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+#26 11.51 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#26 11.51 npm notice To update run: npm install -g npm@12.2.3
+#26 11.51 npm notice
+#26 DONE 11.6s
+
+#41 [notification-service 6/9] WORKDIR /app
+#41 DONE 0.1s
+
+#40 [gateway] exporting to image
+#40 naming to docker.io/library/fitness_tracking_system-gateway:latest done
+#40 unpacking to docker.io/library/fitness_tracking_system-gateway:latest
+#40 ...
+
+#42 [notification-service 7/9] COPY notification-service/ ./notification-service/
+#42 DONE 0.1s
+
+#43 [notification-service 8/9] COPY shared/ ./shared/
+#43 DONE 0.1s
+
+#39 [telemetry-service 5/9] RUN npm ci --omit=dev
+#39 11.96 
+#39 11.96 added 103 packages, and audited 104 packages in 11s
+#39 11.96 
+#39 11.96 21 packages are looking for funding
+#39 11.96   run `npm fund` for details
+#39 11.96 
+#39 11.96 found 0 vulnerabilities
+#39 11.97 npm notice
+#39 11.97 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+#39 11.97 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#39 11.97 npm notice To update run: npm install -g npm@12.2.3
+#39 11.97 npm notice
+#39 DONE 12.0s
+
+#44 [notification-service 9/9] WORKDIR /app/notification-service
+#44 DONE 0.2s
+
+#45 [telemetry-service 6/9] WORKDIR /app
+#45 DONE 0.2s
+
+#46 [notification-service] exporting to image
+#46 ...
+
+#47 [telemetry-service 7/9] COPY telemetry-service/ ./telemetry-service/
+#47 DONE 0.5s
+
+#48 [telemetry-service 8/9] COPY shared/ ./shared/
+#48 DONE 0.4s
+
+#40 [gateway] exporting to image
+#40 unpacking to docker.io/library/fitness_tracking_system-gateway:latest 1.6s done
+#40 ...
+
+#49 [telemetry-service 9/9] WORKDIR /app/telemetry-service
+#49 DONE 0.2s
+
+#40 [gateway] exporting to image
+#40 DONE 3.8s
+
+#37 [goal-service] exporting to image
+#37 exporting layers 3.5s done
+#37 exporting manifest sha256:e57d6411a022541062972e3358f16f6ccd250aa9e1ec0af1fa70d335d76518f5 0.1s done
+#37 exporting config sha256:6a121a2981ff31a2bea5fd30111dc6c90a33aa9fd3b4eb05193834d7a3bca368 0.1s done
+#37 exporting attestation manifest sha256:8ba02f5581ed8176851fb7cd9ee81d2b707da43ccfb221bcec5c7bdd684a3c90 0.1s done
+#37 exporting manifest list sha256:e507eab277f1e899b64ab14a194020aab33b728ee6eb31facf9699b3d9438fbe 0.0s done
+#37 naming to docker.io/library/fitness_tracking_system-goal-service:latest 0.1s done
+#37 unpacking to docker.io/library/fitness_tracking_system-goal-service:latest
+#37 ...
+
+#50 [gateway] resolving provenance for metadata file
+#50 DONE 0.0s
+
+#51 [telemetry-service] exporting to image
+#51 ...
+
+#37 [goal-service] exporting to image
+#37 unpacking to docker.io/library/fitness_tracking_system-goal-service:latest 2.0s done
+#37 DONE 6.0s
+
+#46 [notification-service] exporting to image
+#46 exporting layers 2.9s done
+#46 exporting manifest sha256:62f12e8b5b12ec0d3261c664802730538e612f62dff1b3c36626c0f59298186e 0.0s done
+#46 exporting config sha256:9fff6cf22314355ea3140d62a1fe1a4903481a7fff73114d4c32b646fe101572 0.1s done
+#46 exporting attestation manifest sha256:db8d7fd492e549128aa76ce41e36ec0600552789fc579a702fd49df8a6dd8dee 0.1s done
+#46 exporting manifest list sha256:247508722561f8c9d6168cc6c2c026b6ec1caf8503c8dec322461c1f4c430976 0.0s done
+#46 naming to docker.io/library/fitness_tracking_system-notification-service:latest 0.0s done
+#46 unpacking to docker.io/library/fitness_tracking_system-notification-service:latest
+#46 ...
+
+#52 [goal-service] resolving provenance for metadata file
+#52 DONE 0.0s
+
+#51 [telemetry-service] exporting to image
+#51 exporting layers 2.8s done
+#51 exporting manifest sha256:0530a96284b9506bb241ae9268326d43a0048ba874c6232d5f3f433ad3c01499 0.0s done
+#51 exporting config sha256:a7ba0fe7ba2ac1f16932547dcb7c8758d9f4e28b5eb0776b7de523043ab4cb8d 0.0s done
+#51 exporting attestation manifest sha256:046beab07c066966f166fcc15ddcf2fe24081bb60fa911dae4fc05b1b48ce1dd
+#51 exporting attestation manifest sha256:046beab07c066966f166fcc15ddcf2fe24081bb60fa911dae4fc05b1b48ce1dd 0.0s done
+#51 exporting manifest list sha256:6ad4b65c531fea3a4220653784a6aebdedc2bfc9fbc28d0881ede4eca17c3487 0.0s done
+#51 naming to docker.io/library/fitness_tracking_system-telemetry-service:latest done
+#51 unpacking to docker.io/library/fitness_tracking_system-telemetry-service:latest
+#51 ...
+
+#46 [notification-service] exporting to image
+#46 unpacking to docker.io/library/fitness_tracking_system-notification-service:latest 1.6s done
+#46 DONE 4.9s
+
+#51 [telemetry-service] exporting to image
+#51 ...
+
+#53 [notification-service] resolving provenance for metadata file
+#53 DONE 0.0s
+
+#38 [workout-service 5/9] RUN npm ci --omit=dev
+#38 ...
+
+#51 [telemetry-service] exporting to image
+#51 unpacking to docker.io/library/fitness_tracking_system-telemetry-service:latest 1.4s done
+#51 DONE 4.5s
+
+#38 [workout-service 5/9] RUN npm ci --omit=dev
+#38 ...
+
+#54 [telemetry-service] resolving provenance for metadata file
+#54 DONE 0.0s
+
+#38 [workout-service 5/9] RUN npm ci --omit=dev
+#38 22.69 
+#38 22.69 added 101 packages, and audited 102 packages in 21s
+#38 22.69 
+#38 22.69 20 packages are looking for funding
+#38 22.69   run `npm fund` for details
+#38 22.69 
+#38 22.69 found 0 vulnerabilities
+#38 22.69 npm notice
+#38 22.69 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+#38 22.69 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#38 22.69 npm notice To update run: npm install -g npm@12.2.3
+#38 22.69 npm notice
+#38 DONE 23.1s
+
+#55 [workout-service 6/9] WORKDIR /app
+#55 DONE 0.1s
+
+#56 [workout-service 7/9] COPY workout-service/ ./workout-service/
+#56 DONE 0.1s
+
+#57 [workout-service 8/9] COPY shared/ ./shared/
+#57 DONE 0.1s
+
+#58 [workout-service 9/9] WORKDIR /app/workout-service
+#58 DONE 0.2s
+
+#59 [workout-service] exporting to image
+#59 exporting layers
+#59 exporting layers 2.1s done
+#59 exporting manifest sha256:a23821c02939a1bb1f986305676822297312d4eaef251e0e96e9b02c8c249ef8 0.0s done
+#59 exporting config sha256:42bd5113f4d8855e5dc5a4b3d18e62252801db65ac76f04c53915c69db7746a2 0.0s done
+#59 exporting attestation manifest sha256:51cc3fd8aa6e169c844bdbbb85a6e553bcd9de47090abcab29fbf39e229ef801 0.0s done
+#59 exporting manifest list sha256:2a7bd7e8dccb31dff8f97a005392844e7ca8257d1c449823c66f0cf55bee9481 0.0s done
+#59 naming to docker.io/library/fitness_tracking_system-workout-service:latest
+#59 naming to docker.io/library/fitness_tracking_system-workout-service:latest done
+#59 unpacking to docker.io/library/fitness_tracking_system-workout-service:latest
+#59 unpacking to docker.io/library/fitness_tracking_system-workout-service:latest 1.0s done
+#59 DONE 3.2s
+
+#60 [workout-service] resolving provenance for metadata file
+#60 DONE 0.0s
+ Image fitness_tracking_system-notification-service Built 
+ Image fitness_tracking_system-telemetry-service Built 
+ Image fitness_tracking_system-workout-service Built 
+ Image fitness_tracking_system-goal-service Built 
+ Image fitness_tracking_system-gateway Built 
+time="2026-12-01T19:25:03+05:30" level=warning msg="Found orphan containers (polling-app, redis-polling, mongo-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Volume fitness_tracking_system_mongo-micro-data Creating 
+ Container benchmark-prometheus Creating 
+ Container redis-micro Creating 
+ Volume fitness_tracking_system_mongo-micro-data Creating 
+ Volume fitness_tracking_system_mongo-micro-data Created 
+ Volume fitness_tracking_system_mongo-micro-data Created 
+ Container mongo-micro Creating 
+ Container mongo-micro Created 
+ Container goal-service Creating 
+ Container redis-micro Created 
+ Container telemetry-service Creating 
+ Container notification-service Creating 
+ Container workout-service Creating 
+ Container benchmark-prometheus Created 
+ Container benchmark-grafana Creating 
+ Container notification-service Created 
+ Container benchmark-grafana Created 
+ Container goal-service Created 
+ Container workout-service Created 
+ Container telemetry-service Created 
+ Container gateway Creating 
+ Container gateway Created 
+ Container mongo-micro Starting 
+ Container benchmark-prometheus Starting 
+ Container redis-micro Starting 
+ Container redis-micro Started 
+ Container mongo-micro Started 
+ Container mongo-micro Waiting 
+ Container redis-micro Waiting 
+ Container mongo-micro Waiting 
+ Container redis-micro Waiting 
+ Container mongo-micro Waiting 
+ Container mongo-micro Waiting 
+ Container redis-micro Waiting 
+ Container benchmark-prometheus Started 
+ Container benchmark-grafana Starting 
+ Container benchmark-grafana Started 
+ Container redis-micro Healthy 
+ Container redis-micro Healthy 
+ Container redis-micro Healthy 
+ Container mongo-micro Healthy 
+ Container telemetry-service Starting 
+ Container mongo-micro Healthy 
+ Container workout-service Starting 
+ Container mongo-micro Healthy 
+ Container goal-service Starting 
+ Container mongo-micro Healthy 
+ Container notification-service Starting 
+ Container goal-service Started 
+ Container notification-service Started 
+ Container telemetry-service Started 
+ Container workout-service Started 
+ Container notification-service Waiting 
+ Container workout-service Waiting 
+ Container telemetry-service Waiting 
+ Container goal-service Waiting 
+ Container telemetry-service Healthy 
+ Container goal-service Healthy 
+ Container notification-service Healthy 
+ Container workout-service Healthy 
+ Container gateway Starting 
+ Container gateway Started 

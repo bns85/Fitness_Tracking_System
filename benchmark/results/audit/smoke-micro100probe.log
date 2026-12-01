@@ -1,0 +1,16 @@
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=smoke RUN_LABEL=micro100probe
+Variants      : micro
+Stages        : 100 users
+HOLD_S/WARMUP : 30/10s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : benchmark/results/audit/smoke-micro100probe-levels.csv
+================================================
+[STAGE] Started users=100 (micro) workers/variant=100 gen=1 burst=false
+[WARMUP] 100 users for 10s...
+[HOLD] 100 users for 30s (measuring)...
+[CSV] Appended 1 rows → benchmark/results/audit/smoke-micro100probe-levels.csv
+[STAGE SUMMARY] 100u [micro] delivered=0 timeouts=109 p50=s p95=s
+[ALL STAGES COMPLETED] Results saved to benchmark/results/audit/smoke-micro100probe-levels.csv

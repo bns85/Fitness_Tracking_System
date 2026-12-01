@@ -1,0 +1,28 @@
+=== FAULT TEST start 14:05:15 user=audit-fault-1796133915 ===
+--- baseline before fault ---
+goal save 200
+dashboard read 200
+ingest 200
+--- stopping notification-service ---
+ Container notification-service Stopping 
+ Container notification-service Stopped 
+stop took 1338 ms
+--- journeys while notification-service is DOWN ---
+ingest steps 200
+   body: {"success":true,"message":"Steps recorded (+100 steps) for user audit-fault-1796133915","timestamp":"2026-12-01T14:05:17.861Z"}
+dashboard read 200
+   body: {"source":"database","data":{"userId":"audit-fault-1796133915","latestActivity":{"date":"2026-12-01T00:00:00.000Z","steps":110,"distance":0,"calories":0,"veryAc
+goal save 200
+   body: {"success":true,"goal":{"_id":"6b0ed41ea5b3459e03178315","userId":"audit-fault-1796133915","type":"calories","target":500,"current":0,"period":"daily","startDate":"2026-12-01T14:05:18.106Z","achieved"
+workout start 201
+notifications list 502
+gateway health 200
+--- restarting notification-service ---
+ Container notification-service Starting 
+ Container notification-service Started 
+notification-service healthy after 13782 ms ; status=Up 12 seconds (healthy)
+--- journeys after recovery ---
+ingest 200
+notifications list 200
+   body: {"success":true,"notifications":[]}
+=== FAULT TEST end 14:05:39 ===

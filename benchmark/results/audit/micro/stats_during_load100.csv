@@ -1,0 +1,72 @@
+gateway,9.23%,27MiB / 256MiB
+workout-service,10.84%,40.21MiB / 512MiB
+telemetry-service,1.90%,37.29MiB / 512MiB
+goal-service,2.38%,35.69MiB / 512MiB
+notification-service,2.00%,36.11MiB / 512MiB
+---
+gateway,6.75%,28.3MiB / 256MiB
+workout-service,1.50%,40.25MiB / 512MiB
+telemetry-service,23.95%,38.73MiB / 512MiB
+goal-service,35.03%,41.29MiB / 512MiB
+notification-service,2.03%,36.64MiB / 512MiB
+---
+gateway,9.13%,30.42MiB / 256MiB
+workout-service,0.88%,39.06MiB / 512MiB
+telemetry-service,23.78%,46.59MiB / 512MiB
+goal-service,37.38%,48.09MiB / 512MiB
+notification-service,3.23%,38MiB / 512MiB
+---
+gateway,10.11%,32.5MiB / 256MiB
+workout-service,6.65%,38.54MiB / 512MiB
+telemetry-service,24.78%,47.42MiB / 512MiB
+goal-service,29.26%,49.88MiB / 512MiB
+notification-service,2.64%,39.1MiB / 512MiB
+---
+gateway,9.98%,35.73MiB / 256MiB
+workout-service,1.10%,38.71MiB / 512MiB
+telemetry-service,27.02%,50.67MiB / 512MiB
+goal-service,37.42%,52.85MiB / 512MiB
+notification-service,7.48%,40.62MiB / 512MiB
+---
+gateway,9.76%,38.64MiB / 256MiB
+workout-service,1.65%,39.2MiB / 512MiB
+telemetry-service,25.31%,49.2MiB / 512MiB
+goal-service,35.26%,52.6MiB / 512MiB
+notification-service,2.48%,40.82MiB / 512MiB
+---
+gateway,8.49%,38.92MiB / 256MiB
+workout-service,1.70%,39.26MiB / 512MiB
+telemetry-service,23.41%,50.81MiB / 512MiB
+goal-service,33.47%,53.48MiB / 512MiB
+notification-service,2.05%,41.83MiB / 512MiB
+---
+gateway,11.34%,42.63MiB / 256MiB
+workout-service,1.98%,38.61MiB / 512MiB
+telemetry-service,24.90%,52.17MiB / 512MiB
+goal-service,37.81%,56.33MiB / 512MiB
+notification-service,3.83%,42.24MiB / 512MiB
+---
+gateway,4.00%,37.22MiB / 256MiB
+workout-service,1.16%,38.78MiB / 512MiB
+telemetry-service,25.81%,50.72MiB / 512MiB
+goal-service,36.04%,53.43MiB / 512MiB
+notification-service,1.50%,42.26MiB / 512MiB
+---
+gateway,0.77%,37.23MiB / 256MiB
+workout-service,2.02%,41.76MiB / 512MiB
+telemetry-service,23.16%,50.99MiB / 512MiB
+goal-service,0.99%,53.04MiB / 512MiB
+notification-service,5.74%,41.69MiB / 512MiB
+---
+gateway,0.67%,37.23MiB / 256MiB
+workout-service,6.47%,39.29MiB / 512MiB
+telemetry-service,8.24%,51.16MiB / 512MiB
+goal-service,7.07%,52.02MiB / 512MiB
+notification-service,0.97%,41.89MiB / 512MiB
+---
+gateway,9.91%,37.23MiB / 256MiB
+workout-service,1.57%,38.54MiB / 512MiB
+telemetry-service,16.56%,44.82MiB / 512MiB
+goal-service,1.26%,52.01MiB / 512MiB
+notification-service,1.27%,42.17MiB / 512MiB
+---

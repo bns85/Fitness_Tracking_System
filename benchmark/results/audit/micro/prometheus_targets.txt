@@ -1,0 +1,11 @@
+cadvisor | cadvisor:8080 | cadvisor | - | down
+csv-results | host.docker.internal:9101 | - | - | up
+event-app | event-app:5001 | event | app | down
+loadgen | host.docker.internal:9100 | - | - | down
+microservices | micro-gateway:5021 | micro | gateway | down
+microservices | micro-telemetry:5022 | micro | telemetry | down
+microservices | micro-goal:5023 | micro | goal | down
+microservices | micro-notification:5024 | micro | notification | down
+microservices | micro-workout:5025 | micro | workout | down
+modular-app | modular-app:5011 | modular | app | down
+polling-app | polling-app:5002 | polling | app | down

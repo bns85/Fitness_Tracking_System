@@ -1,0 +1,21 @@
+
+> pulseflow-micro-gateway@1.0.0 start
+> node server.js
+
+Gateway listening on 5021
+
+> pulseflow-telemetry-service@1.0.0 start
+> node server.js
+
+
+> pulseflow-goal-service@1.0.0 start
+> node server.js
+
+
+> pulseflow-notification-service@1.0.0 start
+> node server.js
+
+
+> pulseflow-workout-service@1.0.0 start
+> node server.js
+

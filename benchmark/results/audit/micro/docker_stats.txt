@@ -1,0 +1,10 @@
+gateway	0.94%	25.45MiB / 256MiB	9.94%
+workout-service	1.17%	40.02MiB / 512MiB	7.82%
+telemetry-service	13.67%	41.76MiB / 512MiB	8.16%
+goal-service	1.26%	41.36MiB / 512MiB	8.08%
+notification-service	1.36%	40.18MiB / 512MiB	7.85%
+benchmark-grafana	0.15%	67.35MiB / 7.614GiB	0.86%
+mongo-micro	1.20%	81.65MiB / 7.614GiB	1.05%
+redis-micro	7.58%	3.609MiB / 7.614GiB	0.05%
+benchmark-prometheus	0.72%	29.41MiB / 7.614GiB	0.38%
+chanakya-postgres	0.00%	41.62MiB / 7.614GiB	0.53%

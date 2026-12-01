@@ -1,0 +1,13 @@
+NAME                   IMAGE                                          COMMAND                  SERVICE                CREATED              STATUS                        PORTS
+benchmark-grafana      grafana/grafana:11.2.0                         "/run.sh"                grafana                About a minute ago   Up About a minute             0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+benchmark-prometheus   prom/prometheus:v2.54.1                        "/bin/prometheus --c…"   prometheus             About a minute ago   Up About a minute             0.0.0.0:9090->9090/tcp, [::]:9090->9090/tcp
+gateway                fitness_tracking_system-gateway                "docker-entrypoint.s…"   gateway                About a minute ago   Up 27 seconds (healthy)       0.0.0.0:5021->5021/tcp, [::]:5021->5021/tcp
+goal-service           fitness_tracking_system-goal-service           "docker-entrypoint.s…"   goal-service           About a minute ago   Up 53 seconds (healthy)       5023/tcp
+modular-app            fitness_tracking_system-modular-app            "docker-entrypoint.s…"   modular-app            12 minutes ago       Up 11 minutes (healthy)       0.0.0.0:5011->5011/tcp, [::]:5011->5011/tcp
+mongo-micro            mongo:7                                        "docker-entrypoint.s…"   mongo-micro            About a minute ago   Up About a minute (healthy)   27017/tcp
+mongo-modular          mongo:7                                        "docker-entrypoint.s…"   mongo-modular          12 minutes ago       Up 12 minutes (healthy)       127.0.0.1:27020->27017/tcp
+notification-service   fitness_tracking_system-notification-service   "docker-entrypoint.s…"   notification-service   About a minute ago   Up 53 seconds (healthy)       5024/tcp
+redis-micro            redis:7-alpine                                 "docker-entrypoint.s…"   redis-micro            About a minute ago   Up About a minute (healthy)   6379/tcp
+redis-modular          redis:7-alpine                                 "docker-entrypoint.s…"   redis-modular          12 minutes ago       Up 12 minutes (healthy)       6379/tcp
+telemetry-service      fitness_tracking_system-telemetry-service      "docker-entrypoint.s…"   telemetry-service      About a minute ago   Up 53 seconds (healthy)       5022/tcp
+workout-service        fitness_tracking_system-workout-service        "docker-entrypoint.s…"   workout-service        About a minute ago   Up 53 seconds (healthy)       5025/tcp

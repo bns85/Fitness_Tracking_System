@@ -1,0 +1,3 @@
+event: notification
+data: {"userId":"audit-micro-1796133497-16615","type":"GOAL_REACHED","title":"🎉 Daily Steps Goal Achieved!","message":"Congratulations! You reached your daily goal of 5,000 steps.","read":false,"goalId":"6b0ed27ba5b3459e031782ca","periodKey":"2026-12-01","_id":"6b0ed28068f94c33e97aa022","createdAt":"2026-12-01T13:58:24.149Z","updatedAt":"2026-12-01T13:58:24.149Z","__v":0}
+

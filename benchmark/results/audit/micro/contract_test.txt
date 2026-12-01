@@ -1,0 +1,136 @@
+TAP version 13
+# Subtest: PulseFlow Referee Contract Suite [http://localhost:5021/api]
+    # Subtest: 1.1 GET /health returns 200 with status 'ok'
+    ok 1 - 1.1 GET /health returns 200 with status 'ok'
+      ---
+      duration_ms: 28.280984
+      ...
+    # Subtest: 1.2 GET /api/meta returns agreed architecture schema
+    ok 2 - 1.2 GET /api/meta returns agreed architecture schema
+      ---
+      duration_ms: 6.584108
+      ...
+    # Subtest: 2.1 POST /api/goals rejects invalid goal types with 400 validation error
+    ok 3 - 2.1 POST /api/goals rejects invalid goal types with 400 validation error
+      ---
+      duration_ms: 11.552413
+      ...
+    # Subtest: 2.2 POST /api/goals rejects non-positive targets with 400 validation error
+    ok 4 - 2.2 POST /api/goals rejects non-positive targets with 400 validation error
+      ---
+      duration_ms: 58.736708
+      ...
+    # Subtest: 2.3 POST /api/goals creates period-aware daily goal
+    ok 5 - 2.3 POST /api/goals creates period-aware daily goal
+      ---
+      duration_ms: 141.449404
+      ...
+    # Subtest: 2.4 POST /api/goals detects duplicate active goal and returns 409
+    ok 6 - 2.4 POST /api/goals detects duplicate active goal and returns 409
+      ---
+      duration_ms: 258.458917
+      ...
+    # Subtest: 2.5 GET /api/goals/:userId returns goal view models
+    not ok 7 - 2.5 GET /api/goals/:userId returns goal view models
+      ---
+      duration_ms: 39.532342
+      location: '/mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/contract/contract.test.js:226:3'
+      failureType: 'testCodeFailure'
+      error: 'Created goal must be present in goals list'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      operator: '=='
+      stack: |-
+        TestContext.<anonymous> (/mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/contract/contract.test.js:233:12)
+        process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+        async Test.run (node:internal/test_runner/test:632:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:374:7)
+      ...
+    # Subtest: 2.6 GET /api/goals/:userId/active returns active goals
+    ok 8 - 2.6 GET /api/goals/:userId/active returns active goals
+      ---
+      duration_ms: 71.166089
+      ...
+    # Subtest: 2.7 PUT /api/goals/:goalId updates goal target
+    ok 9 - 2.7 PUT /api/goals/:goalId updates goal target
+      ---
+      duration_ms: 143.884523
+      ...
+    # Subtest: 3.1 POST /api/telemetry/steps ingests steps and returns 200
+    ok 10 - 3.1 POST /api/telemetry/steps ingests steps and returns 200
+      ---
+      duration_ms: 157.31466
+      ...
+    # Subtest: 3.2 GET /api/notifications/:userId returns created notifications
+    ok 11 - 3.2 GET /api/notifications/:userId returns created notifications
+      ---
+      duration_ms: 630.164545
+      ...
+    # Subtest: 3.3 GET /api/notifications/:userId/unread-count and PUT /:id/read lifecycle
+    ok 12 - 3.3 GET /api/notifications/:userId/unread-count and PUT /:id/read lifecycle
+      ---
+      duration_ms: 297.02102
+      ...
+    # Subtest: 4.1 GET /api/dashboard/:userId reflects ingested telemetry totals
+    not ok 13 - 4.1 GET /api/dashboard/:userId reflects ingested telemetry totals
+      ---
+      duration_ms: 140.361321
+      location: '/mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/contract/contract.test.js:297:3'
+      failureType: 'testCodeFailure'
+      error: 'Dashboard steps should reflect at least 1500, got undefined'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: '=='
+      stack: |-
+        TestContext.<anonymous> (/mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/contract/contract.test.js:303:12)
+        process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+        async Test.run (node:internal/test_runner/test:632:9)
+        async Suite.processPendingSubtests (node:internal/test_runner/test:374:7)
+      ...
+    # Subtest: 5.1 POST /api/workout/start starts live workout
+    ok 14 - 5.1 POST /api/workout/start starts live workout
+      ---
+      duration_ms: 403.273695
+      ...
+    # Subtest: 5.2 POST /api/workout/live-metrics streams active telemetry
+    ok 15 - 5.2 POST /api/workout/live-metrics streams active telemetry
+      ---
+      duration_ms: 306.953116
+      ...
+    # Subtest: 5.3 POST /api/workout/pause and resume
+    ok 16 - 5.3 POST /api/workout/pause and resume
+      ---
+      duration_ms: 486.265762
+      ...
+    # Subtest: 5.4 POST /api/workout/stop saves workout and updates dashboard totals
+    ok 17 - 5.4 POST /api/workout/stop saves workout and updates dashboard totals
+      ---
+      duration_ms: 322.417632
+      ...
+    # Subtest: 6.1 GET /api/nonexistent-route-xyz returns 404
+    ok 18 - 6.1 GET /api/nonexistent-route-xyz returns 404
+      ---
+      duration_ms: 9.688042
+      ...
+    1..18
+not ok 1 - PulseFlow Referee Contract Suite [http://localhost:5021/api]
+  ---
+  duration_ms: 3524.065275
+  type: 'suite'
+  location: '/mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/contract/contract.test.js:144:1'
+  failureType: 'subtestsFailed'
+  error: '2 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 18
+# suites 1
+# pass 16
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3939.322087
