@@ -1,6 +1,6 @@
 # PulseFlow — Independent Test Report
 
-<!-- AUDIT PROGRESS: phases done: 1, 2-Event-Driven next: 2-Modular Monolith -->
+<!-- AUDIT PROGRESS: phases done: 1, 2-Event-Driven, 2-Modular next: 2-Microservices -->
 
 Auditor: independent tester (no memory of earlier work).
 Method: only commands that were actually run are written below. Anything not run says NOT RUN and why.
@@ -285,5 +285,163 @@ benchmark-prometheus 0.76%  31.7MiB / 7.614GiB    0.41%
 Mongo CPU is high (29 %) because the audit's own test traffic was still being written; treat as "idle after test traffic".
 
 ### Phase 2 verdict — Event-Driven: **PASS** (2 test-code defects, 0 application defects found)
+
+---
+
+## Phase 2 — Modular Monolith (port 5011)
+
+### 2.M1 Build and start
+
+Documented command in the repo (`benchmark/docs/TASK_SPEC.md`, T7):
+`docker compose --profile modular up -d`.
+
+**What that command really starts** (`docker compose --profile modular config --services`):
+
+```
+mongo-modular prometheus redis-event redis-modular mongo-event event-app grafana modular-app
+```
+
+The event services (`mongo-event`, `redis-event`, `event-app`) have **no `profiles:` key** in
+`docker-compose.yml`, so `--profile modular` (and `--profile micro`) also starts the Event-Driven stack.
+`docker compose config --profiles` prints only `micro modular` — the profile `event` mentioned in the
+compose header comment ("Profiles: event, modular, micro, polling") **does not exist**.
+To obey the "one variant at a time" rule the auditor started the modular services explicitly:
+
+```
+$ start=$(date +%s); "$DOCKER" compose up -d --build mongo-modular redis-modular modular-app prometheus grafana
+=== BUILD SECONDS: 23 ===
+```
+
+`docker compose ps`:
+
+```
+benchmark-grafana      Up    0.0.0.0:3000->3000/tcp
+benchmark-prometheus   Up    0.0.0.0:9090->9090/tcp
+modular-app            Up 27 seconds (healthy)  0.0.0.0:5011->5011/tcp
+mongo-modular          Up (healthy)  127.0.0.1:27020->27017/tcp
+redis-modular          Up (healthy)  6379/tcp
+```
+
+**Logs: `docker logs modular-app` returned ZERO lines** (`wc -l` = 0). Reason: with `QUIET=1` the app
+guards its start-up lines — `server.js:103 if (!config.quiet)`, `config/db.js` wraps
+`MongoDB connected: ...` in `if (!config.quiet)`, `config/redis.js:16 if (!config.quiet)`.
+So the requested log line "MongoDB connected: <real host>" **cannot be seen for this style while QUIET=1**.
+
+Real-DB proof obtained instead (stronger than a log line):
+
+```
+$ curl -X POST localhost:5011/api/goals {...target:1234...}   → HTTP 200
+$ docker exec mongo-modular mongosh fitness_modular --eval "db.getCollectionNames()..."
+workouts_data 0
+goals_data 1
+notifications_data 0
+telemetry_fitness_data 0
+```
+
+The goal created through the API is inside `fitness_modular` on `mongo-modular`. `docker inspect modular-app`
+shows `MONGO_URI=mongodb://mongo-modular:27017/fitness_modular`, `REDIS_URL=redis://redis-modular:6379`,
+`GOAL_CPU_MS=10`, `FAULT_NOTIFICATIONS=0`, `QUIET=1`.
+`docker logs modular-app | grep -iE "mock|in-memory|fallback"` → **no matches**.
+**PASS — real Mongo and real Redis (verified in the database, not only in a log).**
+
+### 2.M2 Endpoints
+
+| Check | Real output | Verdict |
+|---|---|---|
+| `/health` | `{"status":"ok","timestamp":"2026-12-01T13:44:59.142Z"}` `HTTP 200` | PASS |
+| `/api/meta` | `{"name":"PulseFlow","version":"1.0.0","style":"modular-monolith","variant":"modular"}` `HTTP 200` | PASS |
+| `/metrics` | `http_request_duration_seconds` present (475 lines), `db_operations_total` present with 6 op labels (`save 34`, `find 41`, `findOne 33`, `aggregate 25`, `findOneAndUpdate 14`), labels `variant="modular" service="app"` | PASS |
+
+### 2.M3 Frontend
+
+`/`, `/config.js`, `/app.js`, `/compare.html`, `/styles.css` all **HTTP 200**.
+Screenshot: **`benchmark/results/audit/modular/screenshot_index.png`**.
+Console errors: NOT CAPTURED (same reason as Event-Driven — no DevTools protocol; manual steps in section 3).
+
+### 2.M4 Behaviour flow (user `audit-modular-1796132871-29802`)
+
+Output: `benchmark/results/audit/modular/behaviour_flow.txt`. Same 20 steps as Event-Driven:
+
+| Step | Real result | Verdict |
+|---|---|---|
+| dashboard before | 200, `latestActivity:null` | PASS |
+| daily goal 5000 / weekly goal 20000 | 200 / 200, raw goal docs | PASS |
+| list goals | 200, 2 views with `goalId/percentage/status` | PASS |
+| SSE `GET /api/notifications/:userId/stream` → `GOAL_REACHED` | `event: notification` + `{"type":"GOAL_REACHED","title":"Goal Reached!","message":"Congratulations! You reached your daily goal of 5000 steps!"…}` — **count = 1** | **PASS** |
+| notifications list / unread 1→0 / mark read | 200 / 200 / 200 | PASS |
+| dashboard after steps, read twice | 6000 within 2 s, first `source:"database"` then `source:"cache"` | PASS |
+| workout start (201) → live-metrics ×2 (200) → stop (200) → history (200, completed, 1 recommendation) | as above; dashboard 6000 → **6600** steps, 30 → 70 calories | PASS |
+| validation | 400 `{"success":false,"message":"userId and steps are required"}`; 400 `{"errors":["type is required","target is required"]}` | PASS |
+| unknown route | 404 `/api/does-not-exist`, 404 `/nope` | PASS |
+| `/api/meta` | 200 `style:"modular-monolith"` | PASS |
+
+**Same JSON field names as Event-Driven for every step.** Differences are only in message text
+(event: `"🎉 Daily Steps Goal Achieved!"` vs modular: `"Goal Reached!"`; ingest message
+`"Event STEP_UPDATED … published to Event Bus"` vs `"Telemetry recorded successfully"`).
+
+### 2.M5 Contract tests
+
+| Test file | Result |
+|---|---|
+| `contract.js` | **13/14** — only `✗ FAIL 4.1 Dashboard totals … (steps=0)` |
+| `contract.test.js` | **16 pass / 2 fail** — same two failures as Event-Driven (`2.5 … Created goal must be present`, `4.1 … got undefined`) |
+
+Identical to Event-Driven → confirms the failures are in the **tests**, not in this style.
+
+### 2.M6 Tests of the style + module checker
+
+| Command (in `Modular_Monolith/Modular_Backend`) | Result | Exit |
+|---|---|---|
+| `npm test` (runs `checkModules.test`, `server.test`, `modularIntegration.test`, `notificationHub.test` **then** `scripts/check-modules.js`) | `# tests 28 / # pass 28 / # fail 0` + `✅ All module boundaries are valid.` | **0** |
+| `node scripts/check-modules.js` | `✅ All module boundaries are valid. No violations found.` | 0 |
+
+**Checker proven able to fail** (temporary copy in `/tmp/opencode/modules_broken`, repo untouched):
+
+```
+$ printf 'require("../notifications/models/Notification");' >> /tmp/opencode/modules_broken/goals/index.js
+$ node Modular_Monolith/Modular_Backend/scripts/check-modules.js /tmp/opencode/modules_broken
+❌ MODULE BOUNDARY VIOLATIONS DETECTED:
+  • index.js:336 in module 'goals'
+    Import: ../notifications/models/Notification
+    Violation: Module 'goals' illegally imports internal file of module 'notifications'…
+    Violation: Module 'goals' illegally imports model directly from module 'notifications'…
+EXIT=1
+$ node …/check-modules.js          # real code, unchanged
+✅ All module boundaries are valid.   EXIT=0
+```
+
+`git status --porcelain Modular_Monolith` still shows only the pre-existing CRLF diff — **the repo was not modified.**
+
+### 2.M7 Modular-specific checks
+
+| Check | Evidence | Verdict |
+|---|---|---|
+| Modules import each other only through `index.js` | `check-modules.js` PASS on real code, FAIL (exit 1) on a broken copy | PASS |
+| Each module uses its own collections | `fitness_modular` has exactly `goals_data`, `notifications_data`, `telemetry_fitness_data`, `workouts_data` | PASS |
+| Notification hub adapter (in-memory **and** Redis) | `src/notifications/NotificationHub.js` defines `InMemoryHub`, `RedisHub`, factory `createNotificationHub()` which picks Redis when `REDIS_URL`/`REDIS_HOST` is set (it is, in compose → RedisHub active). Unit tests cover `NotificationHub - InMemoryHub`, `NotificationHub - RedisHub`, `createNotificationHub factory` | PASS |
+| Steps saved **before** the answer | `POST /api/telemetry/steps` answered `HTTP 200 in 38 ms`; the dashboard read issued immediately after already showed `steps=700`. No async gap visible → write completes before/with the response | PASS |
+| `GOAL_CPU_MS` works if present | `docker inspect`: `GOAL_CPU_MS=10`; `src/config/index.js` reads it; compose sets `GOAL_CPU_MS: "10"` | PASS (present and wired) |
+| `FAULT_NOTIFICATIONS` works if present | `src/config/index.js:24 faultNotifications: process.env.FAULT_NOTIFICATIONS === "1"`; `src/modules/notifications/index.js:21-23` throws `Simulated fault: FAULT_NOTIFICATIONS=1 triggered`. Runtime value is `"0"` → **not exercised at runtime** (would need a compose env change, which the auditor does not do). Unit-level only. | PARTIAL — code exists, not runtime-tested |
+
+### 2.M8 Idle resources and Prometheus (`docker stats --no-stream`)
+
+```
+modular-app          0.99%  35.13MiB / 512MiB    6.86%   ← 512 MB limit, as documented in ENVIRONMENT.md
+mongo-modular        0.65%  80.54MiB / 7.614GiB  1.03%
+redis-modular        0.89%  3.598MiB / 7.614GiB  0.05%
+benchmark-grafana    0.08%  66.51MiB / 7.614GiB  0.85%
+benchmark-prometheus 0.20%  25.58MiB / 7.614GiB  0.33%
+```
+
+Prometheus targets while modular runs (`benchmark/results/audit/modular/prometheus_targets.txt`):
+`modular-app | modular-app:5011 | variant=modular | up`; `event-app … down`; `microservices … down`;
+`polling-app … down`; `cadvisor … down`; `csv-results … up` (exporter still running); `loadgen … down`.
+
+### Phase 2 verdict — Modular Monolith: **PARTIAL**
+
+Everything functional **passed** (28/28 unit+integration, checker PASS and able to fail, full behaviour flow,
+contract 13/14 & 16/18 with the same two *test* bugs). It is "PARTIAL" only because:
+(a) `docker logs modular-app` is empty with `QUIET=1`, so the required log-based real-Mongo proof is not
+available (proved via the DB instead), and (b) `FAULT_NOTIFICATIONS` could not be exercised at runtime.
 
 ---

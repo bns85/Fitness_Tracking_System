@@ -1,0 +1,117 @@
+USER_ID=audit-modular-1796132871-29802
+BASE=http://localhost:5011
+
+########## 1. dashboard BEFORE ##########
+{"source":"database","data":{"userId":"audit-modular-1796132871-29802","latestActivity":null,"weeklyAverages":{"steps":0,"calories":0,"distance":0,"activeMinutes":0,"sedentaryMinutes":0},"heartRate":{"avg":0,"max":0,"min":0},"sleep":{"avgMinutesAsleep":0,"avgTimeInBed":0,"latestMinutesAsleep":0},"goals":[],"recentWorkouts":[]}}|HTTP:200
+
+########## 2. create DAILY goal (steps 5000) ##########
+{"success":true,"goal":{"_id":"6b0ed0076dd3d1ed3c46d695","userId":"audit-modular-1796132871-29802","type":"steps","target":5000,"current":0,"period":"daily","startDate":"2026-12-01T13:47:51.144Z","achieved":false,"achievedPeriodKey":null,"active":true,"createdAt":"2026-12-01T13:47:51.146Z","updatedAt":"2026-12-01T13:47:51.168Z","__v":0}}
+HTTP:200
+
+########## 3. create WEEKLY goal (steps 20000) ##########
+{"success":true,"goal":{"_id":"6b0ed0076dd3d1ed3c46d69d","userId":"audit-modular-1796132871-29802","type":"steps","target":20000,"current":0,"period":"weekly","startDate":"2026-12-01T13:47:51.193Z","achieved":false,"achievedPeriodKey":null,"active":true,"createdAt":"2026-12-01T13:47:51.195Z","updatedAt":"2026-12-01T13:47:51.217Z","__v":0}}
+HTTP:200
+
+########## 4. list goals ##########
+{"success":true,"goals":[{"goalId":"6b0ed0076dd3d1ed3c46d695","type":"steps","period":"daily","target":5000,"current":0,"percentage":0,"remaining":5000,"achieved":false,"status":"active","active":true,"unit":"steps","startDate":"2026-12-01T13:47:51.144Z","endDate":null},{"goalId":"6b0ed0076dd3d1ed3c46d69d","type":"steps","period":"weekly","target":20000,"current":0,"percentage":0,"remaining":20000,"achieved":false,"status":"active","active":true,"unit":"steps","startDate":"2026-12-01T13:47:51.193Z","endDate":null}],"count":2}
+HTTP:200
+
+########## 5. open SSE stream in background (10s) ##########
+
+########## 6. ingest steps until daily goal reached (5000) ##########
+POST steps=2000 -> HTTP 200 : {"success":true,"message":"Telemetry recorded successfully","timestamp":"2026-12-01T13:47:52.325Z"}
+POST steps=2000 -> HTTP 200 : {"success":true,"message":"Telemetry recorded successfully","timestamp":"2026-12-01T13:47:53.376Z"}
+POST steps=2000 -> HTTP 200 : {"success":true,"message":"Telemetry recorded successfully","timestamp":"2026-12-01T13:47:54.400Z"}
+
+########## 7. wait for SSE (goal 5000 reached at 6000 steps) ##########
+--- SSE stream content (benchmark/results/audit/modular_sse_audit-modular-1796132871-29802.txt) ---
+event: notification
+data: {"userId":"audit-modular-1796132871-29802","type":"GOAL_REACHED","title":"Goal Reached!","message":"Congratulations! You reached your daily goal of 5000 steps!","read":false,"goalId":"6b0ed0076dd3d1ed3c46d695","periodKey":"2026-12-01","_id":"6b0ed00a6dd3d1ed3c46d6b6","createdAt":"2026-12-01T13:47:54.391Z","updatedAt":"2026-12-01T13:47:54.391Z","__v":0}
+
+--- GOAL_REACHED present? ---
+1
+
+########## 8. list notifications ##########
+{"success":true,"notifications":[{"_id":"6b0ed00a6dd3d1ed3c46d6b6","userId":"audit-modular-1796132871-29802","type":"GOAL_REACHED","title":"Goal Reached!","message":"Congratulations! You reached your daily goal of 5000 steps!","read":false,"goalId":"6b0ed0076dd3d1ed3c46d695","periodKey":"2026-12-01","createdAt":"2026-12-01T13:47:54.391Z","updatedAt":"2026-12-01T13:47:54.391Z","__v":0}]}|HTTP:200
+FIRST_NOTIF_ID=6b0ed00a6dd3d1ed3c46d6b6
+
+########## 9. unread count before ##########
+{"success":true,"unreadCount":1}
+HTTP:200
+
+########## 10. mark one read ##########
+{"success":true,"notification":{"_id":"6b0ed00a6dd3d1ed3c46d6b6","userId":"audit-modular-1796132871-29802","type":"GOAL_REACHED","title":"Goal Reached!","message":"Congratulations! You reached your daily goal of 5000 steps!","read":true,"goalId":"6b0ed0076dd3d1ed3c46d695","periodKey":"2026-12-01","createdAt":"2026-12-01T13:47:54.391Z","updatedAt":"2026-12-01T13:48:01.892Z","__v":0}}
+HTTP:200
+{"success":true,"unreadCount":0}
+HTTP:200
+
+########## 11. dashboard AFTER steps (cache key check, read twice) ##########
+{"source":"database","data":{"userId":"audit-modular-1796132871-29802","latestActivity":{"date":"2026-12-01T13:47:52.295Z","steps":6000,"distance":4.5,"calories":30,"veryActiveMinutes":0,"sedentaryMinutes":0},"weeklyAverages":{"steps":6000,"calories":30,"distance":4.5,"activeMinutes":0,"sedentaryMinutes":0},"heartRate":{"avg":0,"max":0,"min":0},"sleep":{"avgMinutesAsleep":0,"avgTimeInBed":0,"latestMinutesAsleep":0},"goals":[{"goalId":"6b0ed0076dd3d1ed3c46d69d","type":"steps","period":"weekly","target":20000,"current":6000,"percentage":30,"remaining":14000,"achieved":false,"status":"active","active":true,"unit":"steps","startDate":"2026-12-01T13:47:51.193Z","endDate":null},{"goalId":"6b0ed0076dd3d1ed3c46d695","type":"steps","period":"daily","target":5000,"current":6000,"percentage":100,"remaining":0,"achieved":true,"status":"completed","active":true,"unit":"steps","startDate":"2026-12-01T13:47:51.144Z","endDate":null}],"recentWorkouts":[]}}|HTTP:200
+{"source":"cache","data":{"userId":"audit-modular-1796132871-29802","latestActivity":{"date":"2026-12-01T13:47:52.295Z","steps":6000,"distance":4.5,"calories":30,"veryActiveMinutes":0,"sedentaryMinutes":0},"weeklyAverages":{"steps":6000,"calories":30,"distance":4.5,"activeMinutes":0,"sedentaryMinutes":0},"heartRate":{"avg":0,"max":0,"min":0},"sleep":{"avgMinutesAsleep":0,"avgTimeInBed":0,"latestMinutesAsleep":0},"goals":[{"goalId":"6b0ed0076dd3d1ed3c46d69d","type":"steps","period":"weekly","target":20000,"current":6000,"percentage":30,"remaining":14000,"achieved":false,"status":"active","active":true,"unit":"steps","startDate":"2026-12-01T13:47:51.193Z","endDate":null},{"goalId":"6b0ed0076dd3d1ed3c46d695","type":"steps","period":"daily","target":5000,"current":6000,"percentage":100,"remaining":0,"achieved":true,"status":"completed","active":true,"unit":"steps","startDate":"2026-12-01T13:47:51.144Z","endDate":null}],"recentWorkouts":[]}}|HTTP:200
+STEP_TOTAL_BEFORE={"source":"database","data":{"userId":"audit-modular-1796132871-29802","latestActivity":null,"weeklyAverages":{"steps":0,"calories":0,"distance":0,"activeMinutes":0,"sedentaryMinutes":0},"heartRate":{"avg":0,"max":0,"min":0},"sleep":{"avgMinutesAsleep":0,"avgTimeInBed":0,"latestMinutesAsleep":0},"goals":[],"recentWorkouts":[]}}|HTTP:200
+STEP_TOTAL_AFTER={"source":"database","data":{"userId":"audit-modular-1796132871-29802","latestActivity":{"date":"2026-12-01T13:47:52.295Z","steps":6000,"distance":4.5,"calories":30,"veryActiveMinutes":0,"sedentaryMinutes":0},"weeklyAverages":{"steps":6000,"calories":30,"distance":4.5,"activeMinutes":0,"sedentaryMinutes":0},"heartRate":{"avg":0,"max":0,"min":0},"sleep":{"avgMinutesAsleep":0,"avgTimeInBed":0,"latestMinutesAsleep":0},"goals":[{"goalId":"6b0ed0076dd3d1ed3c46d69d","type":"steps","period":"weekly","target":20000,"current":6000,"percentage":30,"remaining":14000,"achieved":false,"status":"active","active":true,"unit":"steps","startDate":"2026-12-01T13:47:51.193Z","endDate":null},{"goalId":"6b0ed0076dd3d1ed3c46d695","type":"steps","period":"daily","target":5000,"current":6000,"percentage":100,"remaining":0,"achieved":true,"status":"completed","active":true,"unit":"steps","startDate":"2026-12-01T13:47:51.144Z","endDate":null}],"recentWorkouts":[]}}|HTTP:200
+STEP_TOTAL_AFTER2={"source":"cache","data":{"userId":"audit-modular-1796132871-29802","latestActivity":{"date":"2026-12-01T13:47:52.295Z","steps":6000,"distance":4.5,"calories":30,"veryActiveMinutes":0,"sedentaryMinutes":0},"weeklyAverages":{"steps":6000,"calories":30,"distance":4.5,"activeMinutes":0,"sedentaryMinutes":0},"heartRate":{"avg":0,"max":0,"min":0},"sleep":{"avgMinutesAsleep":0,"avgTimeInBed":0,"latestMinutesAsleep":0},"goals":[{"goalId":"6b0ed0076dd3d1ed3c46d69d","type":"steps","period":"weekly","target":20000,"current":6000,"percentage":30,"remaining":14000,"achieved":false,"status":"active","active":true,"unit":"steps","startDate":"2026-12-01T13:47:51.193Z","endDate":null},{"goalId":"6b0ed0076dd3d1ed3c46d695","type":"steps","period":"daily","target":5000,"current":6000,"percentage":100,"remaining":0,"achieved":true,"status":"completed","active":true,"unit":"steps","startDate":"2026-12-01T13:47:51.144Z","endDate":null}],"recentWorkouts":[]}}|HTTP:200
+
+########## 12. workout start ##########
+{"success":true,"status":"in-progress","workout":{"userId":"audit-modular-1796132871-29802","workoutType":"running","status":"in-progress","startTime":"2026-12-01T13:48:04.151Z","pausedAt":null,"pausedMs":0,"durationMinutes":0,"caloriesBurned":0,"steps":0,"distanceKm":0,"heartRateTotal":0,"heartRateCount":0,"avgHeartRate":0,"maxHeartRate":0,"recommendations":[],"_id":"6b0ed0146dd3d1ed3c46d6c4","heartRateReadings":[],"createdAt":"2026-12-01T13:48:04.164Z","updatedAt":"2026-12-01T13:48:04.164Z","__v":0}}
+HTTP:201
+
+########## 13. workout live metrics x2 ##########
+{"success":true,"live":{"workoutId":"6b0ed0146dd3d1ed3c46d6c4","status":"in-progress","heartRate":140,"maxHeartRate":140,"caloriesBurned":20,"steps":300,"distanceKm":0.3}}
+HTTP:200
+{"success":true,"live":{"workoutId":"6b0ed0146dd3d1ed3c46d6c4","status":"in-progress","heartRate":140,"maxHeartRate":140,"caloriesBurned":40,"steps":600,"distanceKm":0.6}}
+HTTP:200
+
+########## 14. workout active ##########
+{"success":true,"workout":{"workoutId":"6b0ed0146dd3d1ed3c46d6c4","userId":"audit-modular-1796132871-29802","workoutType":"running","status":"in-progress","startTime":"2026-12-01T13:48:04.151Z","durationMinutes":0,"caloriesBurned":40,"steps":600,"distanceKm":0.6,"avgHeartRate":140,"maxHeartRate":140,"recommendations":[]}}
+HTTP:200
+
+########## 15. workout stop (must save + recommendations) ##########
+{"success":true,"workoutSummary":{"workoutId":"6b0ed0146dd3d1ed3c46d6c4","userId":"audit-modular-1796132871-29802","workoutType":"running","status":"completed","startTime":"2026-12-01T13:48:04.151Z","endTime":"2026-12-01T13:48:06.318Z","durationMinutes":0,"caloriesBurned":40,"steps":600,"distanceKm":0.6,"avgHeartRate":140,"maxHeartRate":140,"recommendations":["Optimal aerobic fat-burn zone maintained! Great cardiovascular endurance session."]},"recommendations":["Optimal aerobic fat-burn zone maintained! Great cardiovascular endurance session."],"inAppNotification":{"userId":"audit-modular-1796132871-29802","type":"WORKOUT_COMPLETED","title":"Workout Completed!","message":"Great job completing your running workout! Burned 40 calories.","read":false,"_id":"6b0ed0166dd3d1ed3c46d6d5","createdAt":"2026-12-01T13:48:06.338Z","updatedAt":"2026-12-01T13:48:06.338Z","__v":0}}
+HTTP:200
+
+########## 16. workout history (proof the result was stored) ##########
+{"success":true,"count":1,"workouts":[{"workoutId":"6b0ed0146dd3d1ed3c46d6c4","userId":"audit-modular-1796132871-29802","workoutType":"running","status":"completed","startTime":"2026-12-01T13:48:04.151Z","endTime":"2026-12-01T13:48:06.318Z","durationMinutes":0,"caloriesBurned":40,"steps":600,"distanceKm":0.6,"avgHeartRate":140,"maxHeartRate":140,"recommendations":["Optimal aerobic fat-burn zone maintained! Great cardiovascular endurance session."]}]}
+HTTP:200
+
+########## 17. dashboard after workout (totals changed?) ##########
+{"source":"database","data":{"userId":"audit-modular-1796132871-29802","latestActivity":{"date":"2026-12-01T13:47:52.295Z","steps":6600,"distance":5.1,"calories":70,"veryActiveMinutes":0,"sedentaryMinutes":0},"weeklyAverages":{"steps":6600,"calories":70,"distance":5.1,"activeMinutes":0,"sedentaryMinutes":0},"heartRate":{"avg":0,"max":0,"min":0},"sleep":{"avgMinutesAsleep":0,"avgTimeInBed":0,"latestMinutesAsleep":0},"goals":[{"goalId":"6b0ed0076dd3d1ed3c46d69d","type":"steps","period":"weekly","target":20000,"current":6600,"percentage":33,"remaining":13400,"achieved":false,"status":"active","active":true,"unit":"steps","startDate":"2026-12-01T13:47:51.193Z","endDate":null},{"goalId":"6b0ed0076dd3d1ed3c46d695","type":"steps","period":"daily","target":5000,"current":6600,"percentage":100,"remaining":0,"achieved":true,"status":"completed","active":true,"unit":"steps","startDate":"2026-12-01T13:47:51.144Z","endDate":null}],"recentWorkouts":[{"workoutId":"6b0ed0146dd3d1ed3c46d6c4","workoutType":"running","durationMinutes":0,"caloriesBurned":40,"avgHeartRate":140,"endTime":"2026-12-01T13:48:06.318Z","recommendations":["Optimal aerobic fat-burn zone maintained! Great cardiovascular endurance session."]}]}}
+HTTP:200
+
+########## 18. validation: bad body (no userId) ##########
+{"success":false,"message":"userId and steps are required"}
+HTTP:400
+{"success":false,"message":"type is required. target is required","errors":["type is required","target is required"]}
+HTTP:400
+
+########## 19. unknown route 404 ##########
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>Cannot GET /api/does-not-exist</pre>
+</body>
+</html>
+
+HTTP:404
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>Cannot GET /nope</pre>
+</body>
+</html>
+
+HTTP:404
+
+########## 20. meta ##########
+{"name":"PulseFlow","version":"1.0.0","style":"modular-monolith","variant":"modular"}
+HTTP:200
+
+########## DONE user=audit-modular-1796132871-29802 ##########

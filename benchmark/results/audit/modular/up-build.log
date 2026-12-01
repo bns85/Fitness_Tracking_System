@@ -1,0 +1,106 @@
+ Image fitness_tracking_system-modular-app Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 717B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 246B 0.0s done
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/node:20-alpine
+#3 DONE 1.9s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 123.03kB 0.1s done
+#5 DONE 0.1s
+
+#6 [1/6] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#6 resolve docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 0.0s done
+#6 DONE 0.1s
+
+#7 [2/6] WORKDIR /app
+#7 CACHED
+
+#8 [3/6] COPY package.json package-lock.json ./
+#8 DONE 0.0s
+
+#9 [4/6] RUN npm ci --omit=dev
+#9 4.468 npm warn deprecated prom-client@15.1.3: prom-client has been replaced by @prometheus-io/client
+#9 5.542 
+#9 5.542 added 104 packages, and audited 105 packages in 5s
+#9 5.542 
+#9 5.542 19 packages are looking for funding
+#9 5.542   run `npm fund` for details
+#9 5.582 
+#9 5.582 4 vulnerabilities (1 moderate, 2 high, 1 critical)
+#9 5.582 
+#9 5.582 To address all issues, run:
+#9 5.582   npm audit fix
+#9 5.582 
+#9 5.582 Run `npm audit` for details.
+#9 5.585 npm notice
+#9 5.585 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+#9 5.585 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#9 5.585 npm notice To update run: npm install -g npm@12.2.3
+#9 5.585 npm notice
+#9 DONE 5.8s
+
+#10 [5/6] COPY src ./src
+#10 DONE 0.2s
+
+#11 [6/6] COPY scripts ./scripts
+#11 DONE 0.1s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 1.6s done
+#12 exporting manifest sha256:dcfad99df8d5b6d0712acbfd585d6a54b9bc81de765942c372b6d383719f8298 0.0s done
+#12 exporting config sha256:2011633798cf6a9e0720034cc187baaa80adf3e339716e1d0478b7b9be88604a 0.0s done
+#12 exporting attestation manifest sha256:44b16848685df8931e23878219470f588b6f06f63d1c19a50d8121014b2080a4 0.0s done
+#12 exporting manifest list sha256:accc023ffd2f4e95b415946587f104bcce73cf7a94661eaa4c7005d86f277f65 0.0s done
+#12 naming to docker.io/library/fitness_tracking_system-modular-app:latest
+#12 naming to docker.io/library/fitness_tracking_system-modular-app:latest done
+#12 unpacking to docker.io/library/fitness_tracking_system-modular-app:latest
+#12 unpacking to docker.io/library/fitness_tracking_system-modular-app:latest 0.9s done
+#12 DONE 2.7s
+
+#13 resolving provenance for metadata file
+#13 DONE 0.0s
+ Image fitness_tracking_system-modular-app Built 
+time="2026-12-01T19:13:58+05:30" level=warning msg="Found orphan containers (polling-app, redis-polling, mongo-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Network fitness_tracking_system_benchmark-net Creating 
+ Volume fitness_tracking_system_mongo-modular-data Creating 
+ Volume fitness_tracking_system_mongo-modular-data Creating 
+ Network fitness_tracking_system_benchmark-net Creating 
+ Volume fitness_tracking_system_mongo-modular-data Created 
+ Volume fitness_tracking_system_mongo-modular-data Created 
+ Network fitness_tracking_system_benchmark-net Created 
+ Network fitness_tracking_system_benchmark-net Created 
+ Container mongo-modular Creating 
+ Container redis-modular Creating 
+ Container benchmark-prometheus Creating 
+ Container mongo-modular Created 
+ Container benchmark-prometheus Created 
+ Container benchmark-grafana Creating 
+ Container redis-modular Created 
+ Container modular-app Creating 
+ Container benchmark-grafana Created 
+ Container modular-app Created 
+ Container redis-modular Starting 
+ Container benchmark-prometheus Starting 
+ Container mongo-modular Starting 
+ Container redis-modular Started 
+ Container mongo-modular Started 
+ Container mongo-modular Waiting 
+ Container redis-modular Waiting 
+ Container benchmark-prometheus Started 
+ Container benchmark-grafana Starting 
+ Container benchmark-grafana Started 
+ Container redis-modular Healthy 
+ Container mongo-modular Healthy 
+ Container modular-app Starting 
+ Container modular-app Started 

@@ -1,0 +1,6 @@
+modular-app	0.99%	35.13MiB / 512MiB	6.86%
+benchmark-grafana	0.08%	66.51MiB / 7.614GiB	0.85%
+redis-modular	0.89%	3.598MiB / 7.614GiB	0.05%
+mongo-modular	0.65%	80.54MiB / 7.614GiB	1.03%
+benchmark-prometheus	0.20%	25.58MiB / 7.614GiB	0.33%
+chanakya-postgres	0.00%	41.62MiB / 7.614GiB	0.53%
