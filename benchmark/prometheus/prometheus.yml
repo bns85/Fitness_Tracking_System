@@ -28,23 +28,23 @@ scrape_configs:
   # -------------------------------------------------------------
   - job_name: "microservices"
     static_configs:
-      - targets: ["micro-gateway:5021"]
+      - targets: ["gateway:5021"]
         labels:
           variant: "micro"
           service: "gateway"
-      - targets: ["micro-telemetry:5022"]
+      - targets: ["telemetry-service:5022"]
         labels:
           variant: "micro"
           service: "telemetry"
-      - targets: ["micro-goal:5023"]
+      - targets: ["goal-service:5023"]
         labels:
           variant: "micro"
           service: "goal"
-      - targets: ["micro-notification:5024"]
+      - targets: ["notification-service:5024"]
         labels:
           variant: "micro"
           service: "notification"
-      - targets: ["micro-workout:5025"]
+      - targets: ["workout-service:5025"]
         labels:
           variant: "micro"
           service: "workout"
