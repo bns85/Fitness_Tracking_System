@@ -1,0 +1,192 @@
+version: "3.8"
+
+# ---------------------------------------------------------------------------
+# ECS351 benchmark stack — controlled variables (Task 1)
+#   * Separate MongoDB + Redis instance per variant (isolation)
+#   * CACHE_TTL=300 on BOTH apps (defaults were 300 event vs 30 polling)
+#   * QUIET=1 on BOTH apps (suppress per-event console noise during runs)
+#   * Each app container limited to 1 CPU
+#   * Apps always connect to real Mongo/Redis (no mock fallback in this stack)
+# ---------------------------------------------------------------------------
+
+services:
+  # ---------- Event-driven variant data stores ----------
+  mongo-event:
+    image: mongo:7
+    container_name: mongo-event
+    restart: unless-stopped
+    ports:
+      # published so host-side test suites can reach the same DB as event-app
+      # (host 27017 is taken by the Windows mongod service -> use 27019)
+      - "127.0.0.1:27019:27017"
+    volumes:
+      - mongo-event-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - benchmark-net
+
+  redis-event:
+    image: redis:7-alpine
+    container_name: redis-event
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks:
+      - benchmark-net
+
+  # ---------- Polling variant data stores (LEGACY: only with --profile polling) ----------
+  mongo-polling:
+    image: mongo:7
+    container_name: mongo-polling
+    restart: unless-stopped
+    profiles: ["polling"]
+    ports:
+      # published so host-side test suites can reach the same DB as polling-app
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - mongo-polling-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - benchmark-net
+
+  redis-polling:
+    image: redis:7-alpine
+    container_name: redis-polling
+    restart: unless-stopped
+    profiles: ["polling"]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks:
+      - benchmark-net
+
+  # ---------- Applications (1 CPU each) ----------
+  event-app:
+    build: ./Event_Driven/Event_Backend
+    container_name: event-app
+    restart: unless-stopped
+    cpus: 1
+    environment:
+      PORT: "5001"
+      MONGODB_URI: "mongodb://mongo-event:27017/fitness_event"
+      REDIS_HOST: "redis-event"
+      REDIS_PORT: "6379"
+      CACHE_TTL: "300"
+      QUIET: "1"
+    ports:
+      - "5001:5001"
+    volumes:
+      # server serves ../../../Frontend_Shared relative to /app/src → /Frontend_Shared
+      - ./Frontend_Shared:/Frontend_Shared:ro
+    depends_on:
+      mongo-event:
+        condition: service_healthy
+      redis-event:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5001/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks:
+      - benchmark-net
+
+  polling-app:
+    build: ./Polling/Polling_Backend
+    container_name: polling-app
+    restart: unless-stopped
+    profiles: ["polling"]
+    cpus: 1
+    environment:
+      PORT: "5002"
+      MONGODB_URI: "mongodb://mongo-polling:27017/fitness_polling"
+      REDIS_HOST: "redis-polling"
+      REDIS_PORT: "6379"
+      CACHE_TTL: "300"
+      QUIET: "1"
+      POLL_INTERVAL_MS: "5000"
+    ports:
+      - "5002:5002"
+    volumes:
+      # server serves ../../Polling_Frontend relative to /app/src → /Polling_Frontend
+      - ./Polling/Polling_Frontend:/Polling_Frontend:ro
+    depends_on:
+      mongo-polling:
+        condition: service_healthy
+      redis-polling:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5002/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks:
+      - benchmark-net
+
+  # ---------- Measurement stack ----------
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: benchmark-prometheus
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.enable-lifecycle"
+    volumes:
+      - ./benchmark/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    extra_hosts:
+      # Linux needs this alias; Docker Desktop provides host.docker.internal itself.
+      - "host.docker.internal:host-gateway"
+      - "loadgen:host-gateway"
+      - "loadgen-event:host-gateway"
+      - "loadgen-polling:host-gateway"
+      - "cadvisor:host-gateway"
+    depends_on:
+      - event-app
+      # polling-app is legacy (profile "polling"); Prometheus must not pull it in
+    networks:
+      - benchmark-net
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: benchmark-grafana
+    restart: unless-stopped
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_AUTH_DISABLE_LOGIN_FORM=true
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/event-vs-polling.json
+    volumes:
+      - ./benchmark/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./benchmark/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - benchmark-net
+
+networks:
+  benchmark-net:
+    driver: bridge
+
+volumes:
+  mongo-event-data:
+  mongo-polling-data:
