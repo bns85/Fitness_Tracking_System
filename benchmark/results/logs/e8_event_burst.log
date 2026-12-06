@@ -1,0 +1,16 @@
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e8_burst RUN_LABEL=event_burst
+Variants      : event
+Stages        : 200 users
+HOLD_S/WARMUP : 60/5s
+Burst mode    : true
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e8_burst-event_burst-levels.csv
+================================================
+[STAGE] Started users=200 (event) workers/variant=200 gen=1 burst=true
+[WARMUP] 200 users for 5s...
+[HOLD] 200 users for 60s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e8_burst-event_burst-levels.csv
+[STAGE SUMMARY] 200u [event] delivered=863 timeouts=0 p50=1.402s p95=3.336s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e8_burst-event_burst-levels.csv

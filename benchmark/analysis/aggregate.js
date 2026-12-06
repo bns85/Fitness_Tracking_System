@@ -58,8 +58,10 @@ function runAggregation() {
     process.exit(1);
   }
 
+  // Baseline summary only aggregates E1 runs. Fault (e3) and burst (e8) rows
+  // must never leak into baseline medians (audit finding 4.1).
   const files = fs.readdirSync(RESULTS_DIR).filter((f) => {
-    return f.endsWith("-levels.csv") && !f.startsWith("_");
+    return f.endsWith("-levels.csv") && !f.startsWith("_") && f.startsWith("e1-");
   });
 
   if (!files.length) {
@@ -71,7 +73,18 @@ function runAggregation() {
   const allRows = [];
   for (const file of files) {
     const rows = parseCsv(path.join(RESULTS_DIR, file));
-    allRows.push(...rows);
+    for (const row of rows) {
+      // Skip rows from a run where every ingest errored (stack down / wrong
+      // port). Those rows have blank percentiles but nonzero timeouts and
+      // polluted the old medians (audit finding 4.2).
+      const ingestN = parseInt(row.ingest_n, 10);
+      const ingestErr = parseInt(row.ingest_errors, 10);
+      if ((isNaN(ingestN) || ingestN === 0) && ingestErr > 0) {
+        console.warn(`[SKIP] ${file}: users=${row.users} all ingests errored (${ingestErr}) — excluded`);
+        continue;
+      }
+      allRows.push(row);
+    }
   }
 
   // Group by (variant, users)
@@ -148,7 +161,21 @@ function runAggregation() {
     const containers = runs[0].containers || "";
     const replicas = runs[0].replicas || "";
 
+    // Timeout share = timeouts / (delivered + timeouts), median across runs.
+    // A run with zero attempts contributes nothing.
+    const timeoutShares = runs
+      .map((r) => {
+        const d = parseFloat(r.notify_delivered);
+        const t = parseFloat(r.delivery_timeouts);
+        if (isNaN(d) || isNaN(t)) return null;
+        const attempts = d + t;
+        return attempts > 0 ? t / attempts : null;
+      })
+      .filter((v) => v !== null);
+    const timeout_share = median(timeoutShares);
+
     summaries.push({
+      timeout_share,
       variant: group.variant,
       users: group.users,
       run_count: runs.length,
@@ -188,6 +215,7 @@ function runAggregation() {
     "rss_mb",
     "delivered",
     "timeouts",
+    "timeout_share",
     "errors",
     "degradation_pct",
     "containers",
@@ -210,6 +238,7 @@ function runAggregation() {
     round(s.rss_mb, 1),
     round(s.delivered, 0),
     round(s.timeouts, 0),
+    s.timeout_share != null ? round(s.timeout_share * 100, 1) + "%" : "",
     round(s.errors, 0),
     round(s.degradation_pct, 2),
     s.containers,
@@ -223,7 +252,8 @@ function runAggregation() {
 
   // 2. Output summary.md
   const mdRows = summaries.map((s) => {
-    return `| **${s.variant}** | ${s.users} | ${s.run_count} | ${round(s.delivery_p50_s * 1000, 1)} ms | ${round(s.delivery_p95_s * 1000, 1)} ms | ${round(s.ingest_p95_s * 1000, 1)} ms | ${round(s.cpu_per_notif_ms, 1)} ms | ${round(s.rss_mb, 1)} MB | ${s.timeouts || 0} | ${round(s.degradation_pct, 1)}% |`;
+    const ts = s.timeout_share != null ? round(s.timeout_share * 100, 1) + "%" : "0%";
+    return `| **${s.variant}** | ${s.users} | ${s.run_count} | ${round(s.delivery_p50_s * 1000, 1)} ms | ${round(s.delivery_p95_s * 1000, 1)} ms | ${round(s.ingest_p95_s * 1000, 1)} ms | ${round(s.cpu_per_notif_ms, 1)} ms | ${round(s.rss_mb, 1)} MB | ${s.timeouts || 0} (${ts}) | ${round(s.degradation_pct, 1)}% |`;
   });
 
   const summaryMdPath = path.join(RESULTS_DIR, "summary.md");
@@ -232,7 +262,7 @@ function runAggregation() {
 > Aggregated across benchmark level runs according to the architectural evaluation methodology.
 > Values represent the **MEDIAN** of recorded trials per stage.
 
-| Variant | Users | Runs | Delivery p50 | Delivery p95 | Ingest p95 | CPU / Notif | Memory RSS | Timeouts | Degradation vs 10u |
+| Variant | Users | Runs | Delivery p50 | Delivery p95 | Ingest p95 | CPU / Notif | Memory RSS | Timeouts (share) | Degradation vs 10u |
 |:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 ${mdRows.join("\n")}
 

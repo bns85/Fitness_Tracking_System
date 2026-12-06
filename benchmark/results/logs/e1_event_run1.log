@@ -1,0 +1,31 @@
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e1 RUN_LABEL=event_run1
+Variants      : event
+Stages        : 10 → 50 → 100 → 200 users
+HOLD_S/WARMUP : 120/20s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run1-levels.csv
+================================================
+[STAGE] Started users=10 (event) workers/variant=10 gen=1 burst=false
+[WARMUP] 10 users for 20s...
+[HOLD] 10 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run1-levels.csv
+[STAGE SUMMARY] 10u [event] delivered=79 timeouts=0 p50=0.04s p95=0.064s
+[STAGE] Started users=50 (event) workers/variant=50 gen=2 burst=false
+[WARMUP] 50 users for 20s...
+[HOLD] 50 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run1-levels.csv
+[STAGE SUMMARY] 50u [event] delivered=400 timeouts=0 p50=0.036s p95=0.068s
+[STAGE] Started users=100 (event) workers/variant=100 gen=3 burst=false
+[WARMUP] 100 users for 20s...
+[HOLD] 100 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run1-levels.csv
+[STAGE SUMMARY] 100u [event] delivered=796 timeouts=0 p50=0.04s p95=0.09s
+[STAGE] Started users=200 (event) workers/variant=200 gen=4 burst=false
+[WARMUP] 200 users for 20s...
+[HOLD] 200 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run1-levels.csv
+[STAGE SUMMARY] 200u [event] delivered=1595 timeouts=0 p50=0.055s p95=0.151s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run1-levels.csv

@@ -1,0 +1,44 @@
+# E2 Scale-out override — use with the root docker-compose.yml:
+#   docker compose -f docker-compose.yml -f benchmark/scripts/e2-override.yml ...
+# Clears fixed container_name / host ports so services can be scaled with --scale.
+services:
+  goal-service:
+    container_name: !reset null
+
+  modular-app:
+    container_name: !reset null
+    ports: !reset []
+
+  event-app:
+    container_name: !reset null
+    ports: !reset []
+
+  # Nginx LB in front of modular-app replicas (SSE-safe, mirrors Modular_Monolith/nginx-lb.conf)
+  modular-lb:
+    image: nginx:alpine
+    container_name: modular-lb
+    restart: unless-stopped
+    profiles: ["modular"]
+    ports:
+      - "5011:80"
+    volumes:
+      - ./Modular_Monolith/nginx-lb.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - modular-app
+    networks:
+      - benchmark-net
+
+  # Nginx LB in front of event-app replicas (SSE-safe; notifications are in-process → some will be lost)
+  event-lb:
+    image: nginx:alpine
+    container_name: event-lb
+    restart: unless-stopped
+    profiles: ["event"]
+    ports:
+      - "5001:80"
+    volumes:
+      - ./benchmark/scripts/event-lb.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - event-app
+    networks:
+      - benchmark-net

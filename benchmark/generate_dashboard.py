@@ -45,6 +45,9 @@ ALLOWED_METRICS = {
     "poll_requests_total",
     "poll_empty_total",
     "loadgen_clients",
+    # CSV exporter (benchmark/analysis/csv_exporter.js, port 9101)
+    "csv_result",
+    "csv_runs_info",
     # Container metrics (cAdvisor)
     "container_cpu_usage_seconds_total",
     "container_memory_working_set_bytes",
@@ -611,6 +614,60 @@ def build_dashboard():
             description="Mongoose database operations rate (reads and writes) by variant.",
         )
     )
+
+    # ---------------- Row 6: Exact results (same as CSV) ----------------
+    # Served by benchmark/analysis/csv_exporter.js (port 9101) which re-reads
+    # benchmark/results/*-levels.csv. Values here are the raw CSV cells.
+    dashboard["panels"].append(create_row_panel(20, "Row 6: Exact Results (Same as CSV)", 49))
+
+    def csv_table(panel_id, metric, title, y, unit="s"):
+        targets = [
+            {
+                "expr": f'csv_result{{metric="{metric}"}}',
+                "legendFormat": '{{variant}} {{run}} @{{users}}u',
+                "instant": True,
+                "format": "table",
+            }
+        ]
+        panel = create_panel(
+            panel_id,
+            title,
+            "table",
+            0,
+            y,
+            12,
+            9,
+            targets,
+            unit=unit,
+            description=f"Raw CSV cell {metric} exported by csv_exporter.js — identical to benchmark/results/*-levels.csv.",
+        )
+        panel["options"] = {
+            "showHeader": True,
+            "cellHeight": "sm",
+            "footer": {"show": False},
+        }
+        return panel
+
+    dashboard["panels"].append(csv_table(21, "delivery_p95_s", "Delivery p95 (s) — exact CSV values", 50))
+    dashboard["panels"].append(csv_table(22, "delivery_timeouts", "Delivery Timeouts — exact CSV values", 50, unit="short"))
+
+    p23_targets = [
+        {"expr": 'csv_result{metric="ingest_p95_s"}', "legendFormat": "{{variant}} @{{users}}u", "instant": True, "format": "table"},
+    ]
+    p23 = create_panel(
+        23,
+        "Ingest p95 (s) — exact CSV values",
+        "table",
+        12,
+        50,
+        12,
+        9,
+        p23_targets,
+        unit="s",
+        description="Raw ingest_p95_s cell from benchmark/results/*-levels.csv — identical to the CSV.",
+    )
+    p23["options"] = {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}}
+    dashboard["panels"].append(p23)
 
     return dashboard
 

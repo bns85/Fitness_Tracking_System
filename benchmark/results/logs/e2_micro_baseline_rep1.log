@@ -1,0 +1,16 @@
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e2_scale RUN_LABEL=micro_baseline_rep1
+Variants      : micro
+Stages        : 100 users
+HOLD_S/WARMUP : 120/20s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e2_scale-micro_baseline_rep1-levels.csv
+================================================
+[STAGE] Started users=100 (micro) workers/variant=100 gen=1 burst=false
+[WARMUP] 100 users for 20s...
+[HOLD] 100 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e2_scale-micro_baseline_rep1-levels.csv
+[STAGE SUMMARY] 100u [micro] delivered=0 timeouts=577 p50=s p95=s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e2_scale-micro_baseline_rep1-levels.csv

@@ -1,0 +1,31 @@
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e1 RUN_LABEL=modular_run1
+Variants      : modular
+Stages        : 10 → 50 → 100 → 200 users
+HOLD_S/WARMUP : 120/20s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run1-levels.csv
+================================================
+[STAGE] Started users=10 (modular) workers/variant=10 gen=1 burst=false
+[WARMUP] 10 users for 20s...
+[HOLD] 10 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run1-levels.csv
+[STAGE SUMMARY] 10u [modular] delivered=81 timeouts=0 p50=0.037s p95=0.067s
+[STAGE] Started users=50 (modular) workers/variant=50 gen=2 burst=false
+[WARMUP] 50 users for 20s...
+[HOLD] 50 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run1-levels.csv
+[STAGE SUMMARY] 50u [modular] delivered=401 timeouts=0 p50=0.035s p95=0.071s
+[STAGE] Started users=100 (modular) workers/variant=100 gen=3 burst=false
+[WARMUP] 100 users for 20s...
+[HOLD] 100 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run1-levels.csv
+[STAGE SUMMARY] 100u [modular] delivered=798 timeouts=0 p50=0.039s p95=0.086s
+[STAGE] Started users=200 (modular) workers/variant=200 gen=4 burst=false
+[WARMUP] 200 users for 20s...
+[HOLD] 200 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run1-levels.csv
+[STAGE SUMMARY] 200u [modular] delivered=1598 timeouts=0 p50=0.054s p95=0.139s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run1-levels.csv

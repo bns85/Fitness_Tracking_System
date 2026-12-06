@@ -168,7 +168,7 @@ POST traffic + GET dashboard → db_operations_total samples on BOTH :5001 and :
 - Branch: `main` (tracks `origin/main`)
 - Already on GitHub (origin): up through `5face94` / `71f2fcc` (see origin/main)
 - Local commits **not pushed** (auth failure):
-  - `4b618d6` fix(loadgen): real SSE/poll measurement
+  - `4b618d6` fix(loadgen): replace simulated latency with real SSE and real poll measurement
   - `2c305fc` feat(compose): real per-variant Mongo/Redis, equal CACHE_TTL=300, QUIET=1, 1-CPU
   - `9af94df` fix(metrics): mongoose db_operations plugin as first require; add PROGRESS checkpoint
   - (this commit) Task 2.3 loadgen hold + hasNew + pollResponses.inc + PROGRESS update

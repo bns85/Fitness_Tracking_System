@@ -80,6 +80,11 @@ function initGoalConsumers() {
       const { userId, goalId, periodKey, target, current } = data;
       if (!QUIET) console.log(`🔔 [NOTIFICATION CONSUMER] Creating alert for user ${userId}...`);
 
+      // E3 Fault injection: honour FAULT_NOTIFICATIONS=1
+      if (require("../config").faultNotifications) {
+        throw new Error("Simulated fault: FAULT_NOTIFICATIONS=1 triggered");
+      }
+
       // De-duplication: exactly one notification per goal per goal period
       if (goalId && periodKey) {
         const existing = await Notification.findOne({

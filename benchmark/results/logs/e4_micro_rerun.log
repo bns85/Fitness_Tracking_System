@@ -1,0 +1,78 @@
+==========================================================
+ E4 Durability — 20 kill-after-200 trials per variant
+ Variants: micro
+==========================================================
+--- Starting ONLY variant: micro ---
+time="2026-12-05T22:05:39+05:30" level=warning msg="Found orphan containers (polling-app, mongo-polling, redis-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container redis-micro Starting 
+ Container mongo-micro Starting 
+ Container redis-micro Started 
+ Container mongo-micro Started 
+ Container mongo-micro Waiting 
+ Container redis-micro Waiting 
+ Container redis-micro Waiting 
+ Container mongo-micro Waiting 
+ Container redis-micro Waiting 
+ Container mongo-micro Waiting 
+ Container mongo-micro Waiting 
+ Container redis-micro Healthy 
+ Container redis-micro Healthy 
+ Container redis-micro Healthy 
+ Container mongo-micro Healthy 
+ Container telemetry-service Starting 
+ Container mongo-micro Healthy 
+ Container workout-service Starting 
+ Container mongo-micro Healthy 
+ Container goal-service Starting 
+ Container mongo-micro Healthy 
+ Container notification-service Starting 
+ Container goal-service Started 
+ Container telemetry-service Started 
+ Container notification-service Started 
+ Container workout-service Started 
+ Container goal-service Waiting 
+ Container notification-service Waiting 
+ Container workout-service Waiting 
+ Container telemetry-service Waiting 
+ Container goal-service Healthy 
+ Container telemetry-service Healthy 
+ Container notification-service Healthy 
+ Container workout-service Healthy 
+ Container gateway Starting 
+ Container gateway Started 
+ Container telemetry-service Waiting 
+ Container mongo-micro Waiting 
+ Container goal-service Waiting 
+ Container gateway Waiting 
+ Container redis-micro Waiting 
+ Container notification-service Waiting 
+ Container workout-service Waiting 
+ Container workout-service Healthy 
+ Container mongo-micro Healthy 
+ Container redis-micro Healthy 
+ Container telemetry-service Healthy 
+ Container goal-service Healthy 
+ Container notification-service Healthy 
+ Container gateway Healthy 
+  trial 01/20  http=200 acked=1 saved=1 recover=12.6s
+  trial 02/20  http=200 acked=1 saved=1 recover=14.9s
+  trial 03/20  http=200 acked=1 saved=1 recover=12.5s
+  trial 04/20  http=200 acked=1 saved=1 recover=11.8s
+  trial 05/20  http=200 acked=1 saved=1 recover=13.9s
+  trial 06/20  http=200 acked=1 saved=1 recover=12.6s
+  trial 07/20  http=200 acked=1 saved=1 recover=13.4s
+  trial 08/20  http=200 acked=1 saved=1 recover=12.9s
+  trial 09/20  http=200 acked=1 saved=1 recover=12.6s
+  trial 10/20  http=200 acked=1 saved=1 recover=12.7s
+  trial 11/20  http=200 acked=1 saved=1 recover=12.0s
+  trial 12/20  http=200 acked=1 saved=1 recover=14.0s
+  trial 13/20  http=200 acked=1 saved=1 recover=12.5s
+  trial 14/20  http=200 acked=1 saved=1 recover=13.2s
+  trial 15/20  http=200 acked=1 saved=1 recover=12.5s
+  trial 16/20  http=200 acked=1 saved=1 recover=12.4s
+  trial 17/20  http=200 acked=1 saved=1 recover=12.5s
+  trial 18/20  http=200 acked=1 saved=1 recover=12.5s
+  trial 19/20  http=200 acked=1 saved=1 recover=13.1s
+  trial 20/20  http=200 acked=1 saved=1 recover=13.0s
+>>> E4 micro: acked=20 saved=20 lost=0 <<<
+E4 complete.

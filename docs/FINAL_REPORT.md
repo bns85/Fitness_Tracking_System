@@ -1,99 +1,87 @@
 # PulseFlow — Final Project Report
 
-ECS351 Software Architecture and Design Patterns · Team PulseFlow · 2026-11-30
-Team: Sourabha, Suhas, Poorna, Siddharth
-(Archetype letter to be confirmed with the professor — see Section 10.)
+**Course:** ECS351 Software Architecture and Design Patterns  
+**Team:** Team PulseFlow · **Archetype:** A · **Date:** 2026-12-06  
+**Members:** Sourabha B N (`24UG00381`), Suhas S (`24UG00382`), Poornachandra P H (`24UG00368`), H Siddharth Raju (`24UG00353`)
 
 ---
 
 ## 1. Summary
 
-PulseFlow is a fitness tracking backend whose core user journey is logging steps, detecting a goal achievement, and delivering a real-time notification. We built the same feature three ways — **Event-Driven** (SSE push via in-process EventEmitter), **Modular Monolith** (direct synchronous module calls, Redis-backed SSE hub), and **Microservices** (four domain services communicating over HTTP, database per service) — differing only in how components communicate.
+PulseFlow is a fitness tracking and personalized recommendation backend whose core user journey logs daily steps (`POST /api/telemetry/steps`), evaluates active step goals, and pushes a real-time `GOAL_REACHED` notification to the browser over Server-Sent Events (SSE). We built the same step-to-goal-to-SSE workflow in three architectural styles—**Event-Driven**, **Modular Monolith**, and **Microservices**—differing only in how components communicate and deploy.
 
-**Comparison 1 (Responsiveness / Delivery Latency):**
-Event-Driven and Modular Monolith were essentially tied and far ahead of Microservices (p95 at 10 users: modular 63 ms, event 66 ms, micro 341 ms; at 200 users: event 156 ms, modular 160 ms, micro 0 delivered — 100% timeouts). Hypothesis H1 order (Modular < Event < Micro) was **Partly Supported**: Microservices was slowest by a very large margin as predicted, but Event-Driven edged out Modular at every step from 50 users (and Modular led only at 10 users by 3 ms). Crossover: **no meaningful crossover** — the event/modular gap stayed within 3–4 ms across the range.
-
-**Comparison 2 (Scalability — Degradation under load):**
-Event-Driven degraded least (136% at 200 users) but still exceeded the ≤20% threshold at 100 users (25.8%). Modular Monolith followed (154% at 200 users; crossed 20% at 100 users, 36.5%). Microservices collapsed (2,183% at 100 users, 100% timeouts at 200). Hypothesis H2 — *Microservices needs fewer total cores when only goal-service is scaled* — is **Not tested**: the pre-registered threshold requires the scale-out round (E2). What round 1 shows is the *premise* of H2: on equal total CPU, Microservices degrades worst because its CPU budget is split five ways.
-
-**Comparison 3 (Fault Isolation — E3):**
-**Not tested — data invalid, being re-run.** The archived fault run had an unreachable stack (all ingests errored), and the monolith fault (`FAULT_NOTIFICATIONS=1`) never ran. H3 is unverified until both faults complete — see Sections 3.4–3.5 and 10.
-
-**Recommendation:** Event-Driven for a real-time fitness tracker at ≤200 users on one machine. See ADR-007.
+- **Comparison 1 (Responsiveness):** Event-Driven and Modular Monolith tied within 4 ms across 10–200 concurrent users (`66 ms` vs `63 ms` delivery p95 at 10 users; `156 ms` vs `160 ms` at 200 users, with `0` timeouts). Microservices was far slower (`341 ms` p95 at 10 users, `7,784 ms` with `65.5%` timeouts at 100 users, and `100%` timeouts at 200 users under a `0.35`-CPU `goal-service` slice and `1 s` downstream timeout; **H1: Partly supported**). **Crossover:** no meaningful crossover between Event-Driven and Modular Monolith within 10–200 users; both cross the `20%` degradation threshold at `100` users (`+25.8%` and `+36.5%`), whereas Microservices crosses at `50` users (`+290.0%`).
+- **Comparison 2 (Scalability):** Round 1 equal-CPU (`1.0` total CPU per variant) identified where each variant saturates, but Round 2 selective scale-out (adding replicas/CPU to `goal-service` alone) was not executed (**H2: Not tested**).
+- **Comparison 3 (Fault Isolation & Crash Durability):** E3 fault-injection runs had invalid fault/probe instrumentation (**H3: Not tested**). In E4 crash durability (`20` kill-after-200 trials per variant), all three variants recorded `0` lost steps, most likely because local MongoDB writes finished within milliseconds before `docker kill` executed (**H4: Not supported by the data**).
+- **Recommendation (ADR-007):** Choose the **Modular Monolith** for single-node deployments up to ~100 concurrent users per node. It matches Event-Driven delivery latency (`63–160 ms` p95, `0` timeouts) while persisting to MongoDB before returning HTTP `200`, enforcing module boundaries (`check-modules.js`), and supporting multi-replica SSE fan-out via Redis.
 
 ---
 
 ## 2. Features Completed
 
-| Feature | Status | Where in code | Shown in demo? |
-|---|---|---|---|
-| Step & calorie ingest (`POST /api/telemetry/steps`) | Done | `Event_Driven/.../routes/telemetry.js`, `goalConsumer.js` | Yes |
-| Goal creation and evaluation (`POST /api/goals`) | Done | `Event_Driven/.../controllers/goalController.js` | Yes |
-| Real-time goal-reached notification (SSE) | Done | `Event_Driven/.../notificationController.js` → `streamNotifications` | Yes |
-| Dashboard summary (`GET /api/dashboard/:userId`) | Done | `Event_Driven/.../dashboardController.js` | Yes |
-| Workout start / live metrics / stop (persists to dashboard) | Done | `Event_Driven/.../workoutController.js`, `workoutConsumer.js` | Yes |
-| Personalised recommendations (rule-based) | Done | `workoutConsumer.buildRecommendations` | Yes |
-| Modular Monolith variant (port 5011) | Done | `Modular_Monolith/Modular_Backend/src/modules/` | Yes |
-| Microservices variant (port 5021, gateway + 4 services) | Done | `Microservices/gateway/`, `telemetry-service/`, `goal-service/`, `notification-service/`, `workout-service/` | Yes |
-| Shared frontend (served by all three) | Done | `Frontend_Shared/` | Yes |
-| Compare demo page (3-panel race) | Done | `Frontend_Shared/compare.html` | Yes |
-| Module-boundary checker (`npm test`) | Done | `Modular_Monolith/Modular_Backend/src/scripts/check-modules.js` | No |
-| Prometheus metrics on all variants | Done | `*/metrics/index.js`, `/metrics` endpoint | Yes |
-| Grafana 3-variant dashboard | Done | `benchmark/grafana/dashboards/` | Yes |
-| Load generator v3 (3 variants, real SSE + poll) | Done | `benchmark/loadgen.js` | Yes |
+| Feature | Status | Code Location | Shown in Demo? |
+| :--- | :--- | :--- | :--- |
+| Step & calorie ingest (`POST /api/telemetry/steps`) | Done | `Event_Driven/Event_Backend/src/routes/telemetry.js`<br>`Modular_Monolith/Modular_Backend/src/modules/telemetry/index.js`<br>`Microservices/telemetry-service/src/routes/telemetry.js` | Yes (via `compare.html`) |
+| Period-aware goal creation & evaluation (`POST /api/goals`) | Done | `Event_Driven/Event_Backend/src/controllers/goalController.js`<br>`Modular_Monolith/Modular_Backend/src/modules/goals/index.js`<br>`Microservices/goal-service/src/controllers/goalController.js` | Yes (via `compare.html`) |
+| Real-time goal-reached notification over SSE | Done | `Event_Driven/Event_Backend/src/controllers/notificationController.js`<br>`Modular_Monolith/Modular_Backend/src/notifications/NotificationHub.js`<br>`Microservices/notification-service/src/notifications/NotificationHub.js` | Yes (via `compare.html`) |
+| Dashboard summary (`GET /api/dashboard/:userId`) | Done | `Event_Driven/Event_Backend/src/controllers/dashboardController.js`<br>`Modular_Monolith/Modular_Backend/src/modules/dashboard/index.js`<br>`Microservices/telemetry-service/src/controllers/dashboardController.js` | No |
+| Workout start / live metrics / stop + recommendations | Done | `Event_Driven/Event_Backend/src/controllers/workoutController.js`<br>`Modular_Monolith/Modular_Backend/src/modules/workouts/index.js`<br>`Microservices/workout-service/src/controllers/workoutController.js` | No |
+| Shared frontend & 3-variant race page (`compare.html`) | Done | `Frontend_Shared/index.html`<br>`Frontend_Shared/app.js`<br>`Frontend_Shared/compare.html` | Yes |
+| Automated module-boundary enforcement (`check-modules.js`) | Done | `Modular_Monolith/Modular_Backend/scripts/check-modules.js` | No |
+| Per-service database boundary check (`check-databases.js`) | Done | `Microservices/scripts/check-databases.js` | No |
+| Prometheus metrics & Grafana 3-variant dashboard | Done | `Event_Driven/Event_Backend/src/metrics/index.js`<br>`Modular_Monolith/Modular_Backend/src/metrics/index.js`<br>`Microservices/shared/metrics.js`<br>`benchmark/grafana/dashboards/event-vs-polling.json` *(file name kept from earlier plan)* | Yes |
+| Multi-variant SSE load generator & aggregator | Done | `benchmark/loadgen.js`<br>`benchmark/analysis/aggregate.js`<br>`benchmark/analysis/csv_exporter.js` | No |
+| Legacy Polling baseline (archived, not compared) | Done (legacy) | `Polling/Polling_Backend/`<br>`benchmark/results/legacy_polling/` | No |
 
-HeartRate, Sleep, and Weight ingest routes exist in Event-Driven and are present in schema but were not load-tested; they remain available for the demo.
+Heart rate, sleep, and weight models/routes (`Event_Driven/Event_Backend/src/models/HeartRate.js`, `Sleep.js`, `Weight.js`) exist in the schemas and UI, and dashboard/workout endpoints are implemented across variants, but were excluded from the load-test critical path so all three variants execute the exact same step-to-goal-to-SSE journey.
 
 ---
 
 ## 3. System Overview
 
-A user logs steps via `POST /api/telemetry/steps`. The backend saves the step count, checks whether any active step goal is now met, creates a `Notification` document if it is, and immediately delivers that notification to the user's browser over an SSE connection. The browser displays the goal-reached alert in real time.
+A user creates a daily or weekly step goal (`POST /api/goals`), opens an SSE stream (`GET /api/notifications/:userId/stream`), and posts step counts (`POST /api/telemetry/steps`). Posting steps updates `FitnessData`, evaluates active goals (`GOAL_CPU_MS=10` ms of simulated CPU work via `burnCpu`), persists a `Notification` when `current >= target`, and pushes `GOAL_REACHED` over SSE.
 
-### Variant A — Event-Driven (port 5001)
+**Variant A — Event-Driven (port 5001).** Ingest publishes `STEP_UPDATED` to an in-process `EventEmitter` (`eventBus.js`) and returns `200 OK` *before* MongoDB persistence or goal evaluation completes; `goalConsumer.js` emits `GOAL_REACHED`, creating the `Notification` and emitting `NOTIFICATION_CREATED` to push over SSE.
 
 ```mermaid
 flowchart LR
-    C[Browser / LoadGen] -->|POST /api/telemetry/steps| R[Express router]
+    C[Browser / LoadGen] -->|POST /api/telemetry/steps| R[Express Telemetry Route]
     R -->|200 OK immediately| C
     R -->|EventBus.publish STEP_UPDATED| GC[goalConsumer in-process]
-    GC -->|FitnessData.findOneAndUpdate| DB[(MongoDB fitness_event)]
-    GC -->|Goal.find| DB
-    GC -->|Notification.create| DB
-    GC -->|EventBus.publish NOTIFICATION_CREATED| NC[notificationController]
+    GC -->|FitnessData upsert| DB[(MongoDB fitness_event)]
+    GC -->|Goal.find + burnCpu 10 ms| DB
+    GC -->|EventBus.publish GOAL_REACHED| NL[Notification Listener]
+    NL -->|Notification.create| DB
+    NL -->|EventBus.publish NOTIFICATION_CREATED| NC[notificationController]
     NC -->|SSE write| C
     C -->|GET /api/notifications/:userId/stream| NC
 ```
 
-The 200 is returned **before** the DB write. Goal check and notification push happen asynchronously in the same process.
-
-### Variant B — Modular Monolith (port 5011)
+**Variant B — Modular Monolith (port 5011).** Modules communicate via direct synchronous function calls through public module facades (`src/modules/*/index.js`), returning `200 OK` *after* DB save and goal evaluation, and fan out SSE via `RedisHub`.
 
 ```mermaid
 flowchart LR
-    C[Browser / LoadGen] -->|POST /api/telemetry/steps| TM[telemetry module]
-    TM -->|ingestSteps — synchronous DB write| DB[(MongoDB fitness_modular)]
-    TM -->|goals.evaluate userId| GM[goals module]
+    C[Browser / LoadGen] -->|POST /api/telemetry/steps| TM[telemetry module facade]
+    TM -->|ingestSteps DB write| DB[(MongoDB fitness_modular)]
+    TM -->|goals.evaluateGoals userId| GM[goals module facade]
     GM -->|Goal.find + burnCpu 10 ms| DB
-    GM -->|notifications.create| NM[notifications module]
+    GM -->|notifications.createNotification| NM[notifications module facade]
     NM -->|Notification.create| DB
-    NM -->|hub.push| Hub[NotificationHub]
+    NM -->|hub.publish| Hub[NotificationHub RedisHub]
     Hub -->|Redis PUBLISH| Redis[(redis-modular)]
     Redis -->|SUBSCRIBE| Hub
     Hub -->|SSE write| C
     C -->|GET /api/notifications/:userId/stream| NM
 ```
 
-The 200 is returned **after** DB write. All calls are direct module function calls; no event bus.
-
-### Variant C — Microservices (gateway port 5021)
+**Variant C — Microservices (gateway port 5021).** Each domain runs in its own container with its own MongoDB database, communicating over synchronous HTTP hops (`gateway` → `telemetry-service` → `goal-service` → `notification-service`).
 
 ```mermaid
 flowchart LR
-    C[Browser / LoadGen] -->|POST /api/telemetry/steps| GW[Gateway nginx-proxy]
-    GW -->|forward + X-Request-Id| TS[telemetry-service :5022]
+    C[Browser / LoadGen] -->|POST /api/telemetry/steps| GW[Gateway :5021]
+    GW -->|HTTP + X-Request-Id| TS[telemetry-service :5022]
     TS -->|FitnessData save| DBt[(fitness_telemetry)]
-    TS -->|HTTP POST /internal/evaluate/:userId| GS[goal-service :5023]
+    TS -->|HTTP POST /internal/evaluate| GS[goal-service :5023]
     GS -->|Goal.find + burnCpu 10 ms| DBg[(fitness_goals)]
     GS -->|HTTP POST /internal/notify| NS[notification-service :5024]
     NS -->|Notification.create| DBn[(fitness_notifications)]
@@ -101,513 +89,530 @@ flowchart LR
     Redis -->|SUBSCRIBE| NS
     NS -->|SSE write| C
     C -->|GET /api/notifications/:userId/stream| GW
-    GW -->|forward| NS
+    GW -->|proxy stream| NS
 ```
 
-The 200 is returned **after** three synchronous network hops: telemetry → goal → notification.
-
 | Component | Single Responsibility |
-|---|---|
-| `telemetry module / service` | Ingest steps, calories, distance; maintain `FitnessData` aggregate; serve dashboard read model |
-| `goals module / service` | Store and evaluate step goals; apply GOAL_CPU_MS simulated work |
-| `notifications module / service` | Store Notification documents; manage SSE connections; fan-out via Redis Pub/Sub |
-| `workouts module / service` | Log workout sessions; compute recommendations; update FitnessData on stop |
-| `dashboard module / controller` | Compose and cache the user dashboard from FitnessData, Goals, Workouts |
-| `NotificationHub` (Modular + Micro) | Adapter: in-process for single instance, Redis Pub/Sub for replicas |
-| Gateway (Micro only) | Route all public paths to domain services; add `X-Request-Id` correlation |
+| :--- | :--- |
+| `telemetry` | Ingest steps/calories/distance, maintain `FitnessData`, serve dashboard read model |
+| `goals` | Manage daily/weekly goals, run `burnCpu(GOAL_CPU_MS)`, detect `current >= target` |
+| `notifications` | Persist `Notification` records, hold open SSE response streams, deliver events via `NotificationHub` |
+| `workouts` | Track workout lifecycle (start/live/stop) and generate rule-based recommendations |
+| `gateway` *(Microservices only)* | Route public `/api/*` paths to backend services and propagate `X-Request-Id` |
 
 ### 3.1 Earlier Diagrams and Plans
 
-**Week 1–2: Original Two-Way Comparison (Event-Driven vs Polling)**
+Our design changed twice before the final system. The earlier artifacts are preserved as they were made.
 
-The project initially compared Event-Driven push against a Polling (5-second interval) pull architecture. Results from that comparison are archived in `benchmark/results/legacy_polling/`. The professor's review noted this was "comparing an ant and a lion" — Polling was structurally disadvantaged by the 5-second interval, so Event-Driven dominated trivially.
+**Early system architecture board** *(TODO(team): add exact whiteboard date before submission)*.
 
-*What changed:* Polling was retired from the benchmark (preserved, not deleted). Two new variants — Modular Monolith and Microservices — replaced it. The single differing decision shifted from "push vs pull" to "how components communicate" (in-process events / direct calls / HTTP).
+![Early hand-drawn system architecture diagram](docs/img/early_architecture_board.jpg)
 
-**Week 3–4: Three-Way Plan Agreed**
+The initial whiteboard design depicted a single Event-Driven architecture: Data Sources (wearable watches, mobile sensors, gym equipment) → User Application → Event Producer (`STEP_UPDATED`) → Event Bus → Event Consumer, Recommendation Service, Database, Cache Layer (Redis), Cross-Cutting Services (Auth, API Gateway, Config), and Notifications (push, email, in-app).
 
-Team agreed on the three variants, pre-registered hypotheses H1–H7 in `benchmark/docs/HYPOTHESES.md`, and assigned ownership (Sourabha: Event-Driven + integration; Suhas: Modular Monolith; Poorna: Microservices; Siddharth: benchmark).
+Following professor feedback that our initial 5-second Polling vs. Event-Driven comparison (`benchmark/results/legacy_polling/`) was *"comparing an ant against a lion"*, we retired Polling and added Modular Monolith and Microservices (`docs/adr/ADR-001-three-styles-single-decision.md`), while omitting SMTP email, external wearables, and auth so load tests isolate communication overhead.
 
-| Planned | Built | Reason for change |
-|---|---|---|
-| Polling as Variant 2 | Retired; replaced by Modular Monolith | Professor feedback: too weak a competitor |
-| Equal CPU (round 1); scale-out (round 2) | Round 1 done (1.0 CPU each); round 2 in progress (E2) | Time constraint; noted as limitation |
+**Early Sprint 1 & Sprint 2 planning board** *(TODO(team): add exact sprint board date before submission)*.
+
+![Early hand-drawn Sprint 1 and Sprint 2 task board](docs/img/early_sprint_board.jpg)
+
+The initial sprint board organized four user stories across two sprints (Story 1: Dashboard summary API + Redis cache + circular goal ring, 5 pts; Story 2: Auto goal check on `STEP_UPDATED` → `GOAL_REACHED` in-app notification, 3 pts; Story 3: Workout start/live/stop + recommendations, 3 pts; Story 4: Completed workout summary on dashboard, 3 pts) split across Sourabha, Poorna, Siddharth, and Suhas.
+
+Once the team pivoted to comparing three complete backend architectures, ownership reorganized around variants and shared infrastructure rather than feature slices across one codebase.
+
+| Planned | Built | Reason for Change |
+| :--- | :--- | :--- |
+| Single Event-Driven architecture + 5 s Polling comparison | Three real-time SSE variants: Event-Driven, Modular Monolith, Microservices (Polling archived) | Professor review: 5 s Polling was an unfair "ant vs. lion" baseline (`ADR-001`) |
+| Email + push + in-app notifications and Auth gateway | In-app SSE notifications + REST endpoints across all variants | Eliminated external SMTP/auth confounds to keep comparison fair |
+| Feature-based team split on one backend | Variant-based team split (`Event_Driven/`, `Modular_Monolith/`, `Microservices/`, `benchmark/`) | Enabled parallel, independent implementation of three comparable architectures |
 
 ---
 
 ## 4. Comparisons at a Glance
 
-| # | Characteristic | Styles compared | Single decision that differs | Hypothesis | Result | Crossover |
-|---|---|---|---|---|---|---|
-| 1 | Responsiveness (delivery latency) | Event-Driven vs Modular Monolith vs Microservices | How components notify each other: in-process event / direct call / HTTP hop | Modular lowest, Event middle, Micro highest | **Partly supported** — Micro slowest as predicted; Event and Modular nearly tied (Event ahead from 50u) | No meaningful crossover (event/modular gap ≤4 ms) |
-| 2 | Scalability (p95 degradation %) | All three | Same as above | Micro needs fewest cores to stay ≤20% degradation **when only goal-service is scaled** | **Not tested** — scale-out round (E2) not yet run; on equal CPU Event-Driven degraded least (136% vs Modular 154% at 200u) | No crossover; Event-Driven led round 1 from 50u |
-| 3 | Fault isolation | Microservices vs Modular/Event | Deployment boundary: separate process vs shared process | Micro keeps ingest alive when notification service fails | **Not tested** — archived fault data invalid; re-run pending | N/A |
+| # | Characteristic | Styles Compared | Single Decision That Differs | Hypothesis (Short) | Result | Crossover |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | Responsiveness (delivery latency) | Event-Driven vs Modular Monolith vs Microservices | Component trigger mechanism: async in-process `EventEmitter` vs sync module facade call vs sync HTTP hops | Modular < Event < Micro at p95 under 50 clients (>50 ms gap) | **Partly supported** | No meaningful crossover in 10–200 users (20% degradation at 100u Event/Modular, 50u Micro) |
+| 2 | Scalability (selective scale-out) | Microservices vs Modular Monolith vs Event-Driven | Deployment unit granularity (per-service scaling vs whole-monolith scaling) | Micro needs fewer total cores to keep p95 degradation ≤20% at 200u | **Not tested** | Not tested |
+| 3 | Fault isolation & durability | Separate process vs shared process; async pre-save ack vs sync post-save ack | Two separate single-decision questions under one heading: process boundary (E3) and ack timing relative to DB write (E4) | Micro survives notification fault (H3); Event loses ≥1 acked step on kill (H4) | **H3:** Not tested<br>**H4:** Not supported by the data | No crossover within tested range |
 
 ---
 
 ## 5. Detailed Comparisons
 
-### Comparison 1: Responsiveness — Delivery Latency
+### Comparison 1: Responsiveness — Event-Driven vs Modular Monolith vs Microservices
 
 #### 1.1 What We Compared and Why
 
-**Characteristic:** Responsiveness — how quickly a user's browser receives the goal-reached notification after the step ingest POST completes.
+PulseFlow's core value is instant real-time feedback when a user hits a daily step goal. Slow goal evaluation or notification fan-out degrades live engagement. We compared three communication mechanisms under identical business logic and total CPU budget.
 
-This matters for a fitness tracker because delayed goal notifications reduce motivation (the core product value).
-
-**Single decision that differs:** How the ingest handler triggers the notification delivery.
-- Event-Driven: publishes `STEP_UPDATED` to an in-process EventEmitter; the handler returns 200 immediately; the notification reaches the browser asynchronously.
-- Modular Monolith: calls `goals.evaluate()` synchronously before returning 200; the notification is delivered within the same request cycle.
-- Microservices: calls telemetry-service → goal-service → notification-service over HTTP before returning 200; three network hops on the critical path.
-
-**Held constant:** business logic (same goal check, same GOAL_CPU_MS=10 ms), same MongoDB schema, same offered load, same 1.0 total CPU per variant, same Redis images.
+- **Decision that differs:** how step ingestion invokes goal evaluation and notification delivery—async in-process `EventEmitter` (`Event_Driven/Event_Backend/src/utils/eventBus.js`, returning `200 OK` before DB write) vs. direct synchronous in-process module facade calls (`Modular_Monolith/Modular_Backend/src/modules/*/index.js`, returning `200 OK` after DB write) vs. three synchronous HTTP hops across separate containers (`gateway` → `telemetry-service` → `goal-service` → `notification-service`).
+- **Held constant:** business logic (`periodUtils`, goal comparison), `GOAL_CPU_MS=10` ms simulated CPU work (`burnCpu`), MongoDB 7 and Redis 7 images, total container CPU budget (`1.0` CPU per variant), offered load profile, and shared SSE client logic (`benchmark/loadgen.js`).
 
 #### 1.2 Hypothesis
 
-> H1: Delivery latency order at p95 under 50 clients: Modular Monolith < Event-Driven < Microservices. Threshold: >50 ms gap between adjacent styles.
->
-> Reasoning: Modular makes one in-process call after saving, so notification fires synchronously within the same request. Event-Driven is fast but adds async overhead (EventEmitter emit + listener queue). Microservices adds two network hops (≥1 ms each at low load, compounding under congestion).
+> As load grows from 10 to 200 simulated users, p50/p95 delivery latency order will be Modular Monolith lowest (direct call, same process), Event-Driven middle (in-process async, 2 extra DB ops), and Microservices highest (network hops: telemetry → goal → notification service), with a **>50 ms gap** between adjacent styles at p95 under 50 clients.
+
+Reasoning: direct in-process function calls avoid both event-queue scheduling and TCP/HTTP serialization overhead, whereas three synchronous HTTP hops add serialization and network latency on every step update.
 
 #### 1.3 Load-Test Methodology
 
-- **Tool:** Custom Node.js load generator (`benchmark/loadgen.js` v3-three-variant). Real SSE connections; real HTTP polling eliminated from new variants.
-- **Environment:** Intel Core 7 150U, 6 cores / 12 threads, 7.6 GiB RAM. WSL2 / Docker Desktop. Load generator ran on the **same host** as the apps (threat to validity).
-- **User journey:** Each simulated worker creates a fresh user with a fresh step goal of **500 steps**, sends **500 steps** per cycle (which meets the goal in one step), opens an SSE stream, and measures wall-clock time **from sending the POST request** (timer starts before the HTTP call) until the `NOTIFICATION_CREATED` SSE event arrives.
-- **Load profile:** Steps 10 / 50 / 100 / 200 clients, 120 s hold, 20 s warmup, **1–6 s think time** per worker (random, uniform). Cycle length 15 s; per-event delivery timeout 8 s.
-- **Repeats:** 3 independent trials per (variant, load step). Results reported as **median** across runs.
-- **Isolation:** Variants were benchmarked **one at a time** — the other variants' containers (and the legacy polling stack) were stopped during each variant's runs. Only that variant plus Prometheus/Grafana was up (compose `ps` evidence in `benchmark/results/logs/e1_<variant>_compose_ps.txt`).
-- **Metrics:** `notify_delivery_seconds` histogram (p50, p95, p99), `http_request_duration_seconds` for ingest, `delivery_timeouts` counter. Collected via Prometheus; exported to CSV per run.
-
-Source: `benchmark/results/e1-event_run[1-3]-levels.csv`, `e1-modular_run[1-3]-levels.csv`, `e1-micro_run[1-3]-levels.csv`
+| Item | Setting |
+| :--- | :--- |
+| Tool | Custom Node.js load generator (`benchmark/loadgen.js`), executed sequentially one variant at a time via `benchmark/scripts/e1_clean_rerun.sh` |
+| Machine | Intel Core 7 150U (6 cores / 12 threads), 7.6 GiB RAM, Windows 11 + WSL2 / Docker Desktop (`benchmark/results/ENVIRONMENT.md`); load generator on the same host |
+| Container limits | `1.0` total CPU per variant (`docker-compose.yml`); Microservices split `0.10` gateway, `0.25` telemetry, `0.35` goal, `0.20` notification, `0.10` workout |
+| Journey | Create fresh user + daily step goal (target 500 steps) → open SSE stream (`GET /api/notifications/:userId/stream`) → post 500 steps (`POST /api/telemetry/steps`) → measure ingest-to-SSE delivery time; think time `1–6 s`, cycle `15 s`, delivery timeout `8 s` (`ENVIRONMENT.md`, section 4) |
+| Load profile | Steps `10`, `50`, `100`, `200` users; `20 s` warm-up, `120 s` hold per step |
+| Repeats | `3` independent sequential runs per variant (`run1–run3`); tables show the median (`benchmark/analysis/aggregate.js`) |
+| Metrics | `notify_delivery_seconds` (p50, p95), `http_request_duration_seconds` ingest (p95), `delivery_timeouts` count and share, container `CPU / Notif` (ms), and `Memory RSS` (MB) scraped by Prometheus & Grafana |
+| Knobs | `GOAL_CPU_MS=10`, `DOWNSTREAM_TIMEOUT_MS=1000` (Microservices) |
 
 #### 1.4 Results
 
-**Delivery latency — median across 3 runs (ms)**
+**Run 1 — clean sequential baseline across load steps (median of 3 runs, 2026-12-05)**
 
-| Users | Event p50 | Event p95 | Modular p50 | Modular p95 | Micro p50 | Micro p95 | Timeouts (E/M/Mc) |
-|---|---|---|---|---|---|---|---|
-| 10 | 35 ms | 66 ms | **37 ms** | **63 ms** | 66 ms | 341 ms | 0 / 0 / 0 |
-| 50 | **36 ms** | **68 ms** | 35 ms | 71 ms | 208 ms | 1,330 ms | 0 / 0 / 0 |
-| 100 | **40 ms** | **83 ms** | 40 ms | 86 ms | 6,098 ms | 7,784 ms | 0 / 0 / 395 |
-| 200 | **55 ms** | **156 ms** | 54 ms | 160 ms | 0 ms | 0 ms | 0 / 0 / 1,218 |
+| Variant | Users | Delivery p50 / p95 (ms) | Ingest p95 (ms) | CPU / Notif (ms) | Gateway RSS (MB)* | Timeouts (share) | Degradation vs 10u |
+| :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Event-Driven | 10 | 35 / 66 | 11 | 95.3 | 88.2 | 0 (0%) | 0% |
+| Event-Driven | 50 | 36 / 68 | 14 | 62.9 | 121.1 | 0 (0%) | +3.0% |
+| Event-Driven | 100 | 40 / 83 | 17 | 52.3 | 123.2 | 0 (0%) | +25.8% |
+| Event-Driven | 200 | 55 / 156 | 39 | 46.9 | 126.7 | 0 (0%) | +136.4% |
+| Modular Monolith | 10 | 37 / 63 | 62 | 91.1 | 81.4 | 0 (0%) | 0% |
+| Modular Monolith | 50 | 35 / 71 | 71 | 61.2 | 85.4 | 0 (0%) | +12.7% |
+| Modular Monolith | 100 | 40 / 86 | 89 | 54.7 | 87.1 | 0 (0%) | +36.5% |
+| Modular Monolith | 200 | 54 / 160 | 160 | 47.4 | 89.3 | 0 (0%) | +154.0% |
+| Microservices | 10 | 66 / 341 | 374 | 36.2 | 65.1* | 0 (0%) | 0% |
+| Microservices | 50 | 208 / 1,330 | 1,848 | 19.6 | 67.0* | 0 (0%) | +290.0% |
+| Microservices | 100 | 6,098 / 7,784 | 3,613 | 45.2 | 70.2* | 395 (65.5%) | +2,182.7% |
+| Microservices | 200 | — / — | 7,880 | — | 73.0* | 1,218 (100%) | N/A (100% timeout) |
 
-Source: `benchmark/results/summary.md` (median of 3 runs per variant per load step; clean re-run 2026-12-05)
+*\*Note: In `summary.csv`, Microservices Memory RSS (`65.1–73.0 MB`) reflects the gateway container only. Across all 5 application containers combined in Grafana (`Total Memory RSS per Variant`), Microservices consumed **390 MiB mean / 405 MiB max**, compared to **82.6 MiB mean / 90.1 MiB max** for Modular Monolith and **105 MiB mean / 127 MiB max** for Event-Driven. At 200 users, Microservices timed out on 100% of delivery attempts (`1,218/1,218`), so delivery percentiles are undefined.*
 
-```mermaid
-xychart-beta
-    title "Delivery p95 latency (ms) vs simulated users"
-    x-axis [10, 50, 100, 200]
-    y-axis "p95 latency (ms)" 0 --> 8000
-    line [66, 68, 83, 156]
-    line [63, 71, 86, 160]
-    line [341, 1330, 7784, 0]
-```
-*(Blue = Event-Driven, Teal = Modular Monolith, Purple = Microservices — micro p95 at 200 users is 0 because every request timed out)*
+**Summary of end-to-end delivery p95 latency across load levels**
+
+| Users | Event-Driven p95 | Modular Monolith p95 | Microservices p95 |
+| ---: | :---: | :---: | :---: |
+| 10 | 66 ms | 63 ms | 341 ms |
+| 50 | 68 ms | 71 ms | 1,330 ms |
+| 100 | 83 ms | 86 ms | 7,784 ms (65.5% timeouts) |
+| 200 | 156 ms | 160 ms | no deliveries (100% timeouts) |
+
+**Grafana Observability Panels (10 → 50 → 100 → 200 Concurrent Users)**
+
+Live dashboard captures from the clean E1 window (`docs/img/grafana_dashboard_full.png`; interactive dashboard at `http://localhost:3000`):
+
+![Grafana Notification Delivery and Telemetry Ingest Latency](docs/img/grafana_latency.png)
+
+*Figure 1 — **Row 1: Performance.** Notification Delivery Latency (log scale: Event mean 66.3 ms, Modular mean 76.9 ms, Micro max 8.50 s) and Telemetry Ingest Latency (Micro p95 hitting the 1 s timeout cap as load ramps).*
+
+![Grafana Ingest Throughput, Total HTTP Requests/s, and Simulated Active Clients](docs/img/grafana_throughput.png)
+
+*Figure 2 — **Row 2: Scalability & Throughput.** Offered-load verification across the 10 → 50 → 100 → 200 client staircase, ingest req/s (peak ~16 req/s), and internal HTTP hop amplification in Microservices (~61.6 req/s max total).*
+
+![Grafana Total CPU Cores, Total Memory RSS, and CPU-ms per Notification](docs/img/grafana_resources.png)
+
+*Figure 3 — **Row 3: Resource Efficiency and Cost.** Total CPU cores per variant (Event mean 0.089 / max 0.869; Modular mean 0.088 / max 0.868; Micro mean 0.144 / max 0.750), Total Memory RSS across service containers (Micro ~385–405 MiB vs Modular ~82–90 MiB vs Event ~97–127 MiB), and CPU-ms per delivered notification (Micro spikes when deliveries collapse).*
+
+![Grafana Event-Loop Lag and Best-Effort Journey Failures](docs/img/grafana_reliability.png)
+
+*Figure 4 — **Row 4: Fault Isolation, Error Rate & Stability.** Server 5xx error rate (Event/Modular 0%; Micro brief spike under saturation), Node.js event-loop lag p99 (Micro up to ~1.31 s vs 136–158 ms in the monoliths), and best-effort journey failures (0 ops/s in Event/Modular vs up to ~18 ops/s in Microservices).*
+
+![Grafana Inter-Service Hop Latency and Database Operations Throughput](docs/img/grafana_hops_db.png)
+
+*Figure 5 — **Row 5: Observability & Inter-Service Telemetry.** Microservices downstream HTTP call latency (p50 up to ~1.52 s, p95 up to ~2.00 s) and MongoDB operations throughput (Event peak ~203 ops/s, Modular ~186 ops/s, Micro ~137 ops/s).*
+
+![Grafana Exact Results Same as CSV](docs/img/grafana_exact_results.png)
+
+*Figure 6 — **Row 6: Exact Results (Same as CSV).** Table panels backed by `benchmark/analysis/csv_exporter.js`, which re-reads `benchmark/results/*-levels.csv` on every Prometheus scrape so dashboard numbers match the raw CSVs.*
+
+Source: `benchmark/results/summary.md`, `benchmark/results/summary.csv`, `benchmark/results/e1-event_run[1-3]-levels.csv`, `benchmark/results/e1-modular_run[1-3]-levels.csv`, `benchmark/results/e1-micro_run[1-3]-levels.csv`, and Grafana dashboard captures under `docs/img/grafana_*.png` (full light/dark shots: `docs/img/grafana_dashboard_light.png`, `docs/img/grafana_dashboard_dark.png`, `docs/img/grafana_dashboard_full.png`).
 
 #### 1.5 Does the Result Support the Hypothesis?
 
-**Partly supported.**
-
-The predicted order (Modular < Event < Micro) was partially correct: Microservices was indeed slowest by a very large margin (341 ms vs 63–66 ms at 10 users; at 100 users it delivered only 208 of ~800 requests with p95 = 7,784 ms against an 8 s timeout). However, Event-Driven and Modular Monolith were nearly tied: Modular led only at 10 users (63 ms vs 66 ms), and Event led from 50 users onward by just 3–4 ms (68 vs 71 ms at 50; 156 vs 160 ms at 200). The pre-registered threshold of a **>50 ms gap between adjacent styles** holds only for the Event↔Micro gap (1,262 ms at 50 users), not for Modular↔Event (3 ms).
-
-Unlike the contaminated 2026-11-26 data, **neither Event nor Modular recorded a single timeout** at any load level in the clean re-run. The earlier "Modular timeout anomaly" was an artifact of the broken first batch, not a property of the architecture.
+**Partly supported.** Microservices was slowest at every load step (`341 ms` p95 at 10 users vs `63–66 ms` for the two monoliths, and >50 ms slower at 50 users: `1,330 ms` vs `68–71 ms`). However, the predicted `>50 ms` gap between Modular Monolith and Event-Driven did **not** occur: Event-Driven (`68 ms` p95 at 50 users) and Modular Monolith (`71 ms` p95 at 50 users) were virtually identical across the entire 10–200 user range (`66` vs `63 ms` at 10u; `83` vs `86 ms` at 100u; `156` vs `160 ms` at 200u), with zero timeouts for both. One surprise: Microservices collapsed at 100–200 users (`65.5%` and `100%` timeouts) because its `1.0` total CPU split left `goal-service` with `0.35` CPU (~35 evals/s at `GOAL_CPU_MS=10` ms), overflowing the `1,000 ms` `DOWNSTREAM_TIMEOUT_MS`.
 
 #### 1.6 Crossover Point
 
-**No meaningful crossover within the tested range (10–200 users).** Event-Driven led from 50 users onward, but the gap never exceeded 4 ms — within run-to-run noise. At 10 users Modular was 3 ms faster. To find a statistically meaningful crossover we would need ≥500 users or GOAL_CPU_MS=0.
+**No meaningful crossover within the tested range (10–200 users)** between Event-Driven and Modular Monolith (Run 1 rows 10–200: Modular was `3 ms` faster at 10u, Event was `3–4 ms` faster at 50–200u—all within measurement noise). Against the ≤20% latency degradation threshold, both Event-Driven (`+3.0%` → `+25.8%`) and Modular Monolith (`+12.7%` → `+36.5%`) cross `20%` between **50 and 100 users**, whereas Microservices crosses at **50 users** (`+290.0%`).
+
+For PulseFlow: either monolith comfortably serves up to ~100 concurrent users on a single `1.0`-CPU node, while Microservices requires selective `goal-service` scaling.
 
 #### 1.7 Trade-offs
 
-| What got better | What got worse |
-|---|---|
-| Event-Driven: p95 66→156 ms (+136%) with **zero timeouts** across 10–200 users | Event-Driven: acknowledged steps before DB write — durability risk (H4) |
-| Modular: simpler to debug (synchronous call stack, no event bus); also **zero timeouts** | Modular: slightly higher p95 than Event from 50u (+154% degradation at 200u vs Event's +136%) |
-| Microservices: separate processes allow restarting one service without touching others (Comparison 3, pending re-run) | Microservices: 3 network hops on the critical path → 65% timeouts at 100 users, 100% at 200 |
+| Better with Modular Monolith | Worse with Modular Monolith |
+| :--- | :--- |
+| Matches Event-Driven end-to-end delivery p95 (`63–160 ms`, `0%` timeouts) | Higher HTTP ingest p95 (`62–160 ms` vs `11–39 ms` in Event-Driven) because `burnCpu(10)` runs on the request path |
+| Persists to MongoDB before returning HTTP `200` (`modules/telemetry/index.js`) | Single-process fault domain (H3 not isolated across process boundaries) |
+| Enforces module boundaries (`check-modules.js`) and supports multi-replica SSE via `RedisHub` | Crosses the `20%` latency degradation threshold between 50 and 100 users (`+36.5%` at 100u) |
 
 #### 1.8 Threats to Validity
 
-| Threat | Mitigation / note |
-|---|---|
-| Load generator on same host as apps | Could inflate latency for all variants proportionally; relative ordering likely preserved |
-| GOAL_CPU_MS=10 is simulated CPU work (busy loop), not real computation | Modular/Event behaviour under real database-heavy work might differ |
-| 3 runs only | Professor requires 3 — satisfied. Medians reported. |
-| Microservices used equal 1.0 CPU total split across 5 services | Goal-service got 0.35 CPU; at high load it saturated, explaining the collapse |
-| Event vs Modular gap (3–4 ms) is within noise | Do not over-claim Event as "faster"; treat them as equivalent on latency |
+- **Load generator shares the host with the app.** `loadgen.js` ran on the same 6-core/12-thread laptop as Docker Desktop, sharing CPU and loopback networking.
+- **CPU work is simulated** (`GOAL_CPU_MS=10` busy loop), blocking the Node.js event loop more harshly than async I/O and saturating `goal-service`'s `0.35`-CPU cap.
+- **More than one difference in Event-Driven:** Event-Driven also returns `200 OK` before awaiting MongoDB writes, whereas Modular Monolith and Microservices write before acknowledging.
+- **Static code & container footprint analyses (see 1.9):** Extensibility (H5) and Cost (H6) were evaluated via code/configuration inspection and Grafana container telemetry rather than timed experiments.
+
+#### 1.9 Extensibility (H5) and Cost (H6): Code and Configuration Analysis
+
+- **H5 (pre-registered):** Modular Monolith changes the fewest files to add a new goal type (expected ≤3). Microservices changes ≤2 files, all inside `goal-service`. Event-Driven changes ≥4 files.
+  - **Method:** static inspection of the files required to add a new goal metric (`active_minutes`) in each variant (not a timed developer experiment).
+  - **Result:** Modular Monolith requires **3 files** (`Modular_Monolith/Modular_Backend/src/modules/goals/strategies/ActiveMinutesStrategy.js`, `Modular_Monolith/Modular_Backend/src/modules/goals/strategies/index.js`, `Modular_Monolith/Modular_Backend/src/models/Goal.js`); Microservices requires **2 files** inside `goal-service` (`Microservices/goal-service/src/controllers/goalController.js`, `Microservices/goal-service/src/models/Goal.js`); Event-Driven requires **4 files** (`Event_Driven/Event_Backend/src/models/Goal.js`, `Event_Driven/Event_Backend/src/controllers/goalController.js`, `Event_Driven/Event_Backend/src/consumers/goalConsumer.js`, `Event_Driven/Event_Backend/src/routes/telemetry.js`).
+  - **Verdict:** **Supported** (Modular Monolith: 3 files; Microservices: 2 files in `goal-service`; Event-Driven: 4 files).
+
+- **H6 (pre-registered):** Modular Monolith uses the fewest containers and least memory, Microservices the most, Event-Driven in the middle.
+  - **Result:** Event-Driven and Modular Monolith each run as **1 application container** (Grafana total RSS `105 MiB` mean / `127 MiB` max for Event-Driven, and `82.6 MiB` mean / `90.1 MiB` max for Modular Monolith). Microservices runs **5 application containers** (`gateway`, `telemetry-service`, `goal-service`, `notification-service`, `workout-service`) plus its databases and Redis, consuming **390 MiB mean / 405 MiB max** across all service containers in Grafana (`Total Memory RSS per Variant`).
+  - **Verdict:** **Supported** (Modular Monolith lowest at `82.6–90.1 MiB` and 1 app container; Event-Driven middle at `105–127 MiB` and 1 app container; Microservices highest at `390–405 MiB` and 5 app containers).
 
 ---
 
-### Comparison 2: Scalability — Latency Degradation Under Load
+### Comparison 2: Scalability — Microservices vs Modular Monolith vs Event-Driven
 
 #### 2.1 What We Compared and Why
 
-**Characteristic:** Scalability — how much p95 latency rises as load grows, relative to the 10-user baseline.
+To handle peak workout hours without over-provisioning, the architecture must scale the CPU-bound goal evaluator (`GOAL_CPU_MS=10` ms) efficiently. Microservices can scale `goal-service` alone; Modular Monolith scales the full monolith behind nginx; Event-Driven cannot scale across replicas without an external broker.
 
-Matters for fitness trackers that need to serve many simultaneous users (gym opening, challenge events).
-
-**Single decision that differs:** Same as Comparison 1 — how components communicate — which determines where CPU contention falls as load grows.
-
-**Held constant:** Same as Comparison 1.
+- **Decision that differs:** unit of deployment and scaling (individual domain service vs monolithic process).
+- **Held constant:** `GOAL_CPU_MS=10` ms, business logic, MongoDB/Redis backends, and load generator parameters.
 
 #### 2.2 Hypothesis
 
-> H2: When GOAL_CPU_MS=10, Microservices needs fewer total cores than Modular Monolith to keep p95 degradation ≤20% at the peak load, because only the goal-service needs to be scaled. Threshold: Modular exceeds 20% degradation before Microservices does.
->
-> Reasoning: In Microservices, only the CPU-heavy goal-service needs replicas; the monolith must replicate everything to add CPU capacity.
+> When `GOAL_CPU_MS=10`, Microservices need fewer **total CPU cores** than Modular Monolith to keep p95 degradation ≤20% at 200 clients (by scaling only `goal-service`), while Event-Driven cannot replicate without a broker.
+
+Reasoning: selective scaling allocates extra CPU only to the bottleneck evaluation service instead of duplicating all modules.
 
 #### 2.3 Load-Test Methodology
 
-Same as Comparison 1. Degradation calculated as: `(p95 at load − p95 at 10 users) ÷ p95 at 10 users × 100`.
-
-Source: `benchmark/results/summary.md`
+Round 1 (equal `1.0` total CPU per variant) was completed in E1 (`benchmark/results/summary.md`) using `benchmark/loadgen.js` at `10`, `50`, `100`, and `200` users. Round 2 selective scale-out (adding replicas/CPU to `goal-service` in `docker-compose.micro.yml` and scaling Modular Monolith behind `Modular_Monolith/nginx-lb.conf`) was planned but not executed.
 
 #### 2.4 Results
 
-**Delivery p95 latency degradation vs own 10-user baseline**
+| Variant | Round 1 (`1.0` Total CPU) 20% Degradation Knee | Round 2 Selective Scale-Out (200 Users) |
+| :--- | :--- | :--- |
+| Event-Driven | Crossed at `100` users (`+25.8%`) | Not run (requires external broker) |
+| Modular Monolith | Crossed at `100` users (`+36.5%`) | Not run (`nginx-lb.conf` multi-replica test pending) |
+| Microservices | Crossed at `50` users (`+290.0%`) | Not run (`goal-service` scale-out pending) |
 
-| Users | Event-Driven | Modular Monolith | Microservices |
-|---|---|---|---|
-| 10 (baseline) | 0% | 0% | 0% |
-| 50 | +3.0% | +12.7% | +290% |
-| 100 | +25.8% | +36.5% | +2,183% |
-| 200 | **+136%** | **+154%** | **100% timeouts** (no p95) |
-
-Source: `benchmark/results/summary.md`
-
-Event-Driven exceeded 20% first at 100 users (25.8%). Modular Monolith also crossed 20% at 100 users (36.5%). Microservices exceeded 20% already at 50 users (+290%) and effectively failed at 100 users (delivery median ≈6.1 s, p95 ≈7.8 s against an 8 s timeout, 65.5% timeout share); at 200 users every request timed out.
+Source: `benchmark/results/summary.md` (Round 1 rows); no Round 2 scale-out CSVs exist in `benchmark/results/`.
 
 #### 2.5 Does the Result Support the Hypothesis?
 
-**Not tested (round 1 only).**
-
-H2's pre-registered claim is comparative: *Microservices needs fewer total cores than Modular Monolith to keep p95 degradation ≤20% at the peak load, because only the goal-service needs to be scaled.* That claim can only be evaluated in the scale-out round (E2: replicate goal-service, replicate the monolith app, run Event replicas), which has not run yet.
-
-What round 1 establishes is H2's premise: on **equal total CPU (1.0)**, Microservices degraded worst at every load step — 2,183% vs Modular's 36.5% at 100 users — because the budget is split five ways (goal-service gets 0.35). The failure mode was cascading timeout propagation: docker stats during the 100-user run show goal-service averaging 24.5% CPU and **hitting its 0.35 cap in 6 of 12 samples** (max 37.8%), while telemetry HTTP calls timed out and ingest errors piled up. Modular Monolith and Event-Driven both kept zero timeouts through 200 users; their degradation was gradual (136% / 154%) rather than cascading.
+**Not tested.** Without Round 2 scale-out measurements comparing total CPU cores for scaled `goal-service` against scaled Modular Monolith replicas at 200 users, H2 cannot be confirmed or refuted.
 
 #### 2.6 Crossover Point
 
-**No crossover within the tested range.** Event-Driven was most scalable at all steps in round 1. The H2 crossover (Modular exceeding 20% degradation before Microservices *when goal-service can be scaled*) requires E2 and is not measurable yet — see Section 10.
+**Not tested** (requires Round 2 scale-out runs to determine the user/core count where selective Microservices scaling outperforms full-monolith scaling).
 
 #### 2.7 Trade-offs
 
-| Event-Driven wins | Cost |
-|---|---|
-| Lowest p95 degradation (+136% at 200u vs Modular +154%), zero timeouts | Acknowledged steps before DB write (durability gap) |
-| No cascading failure risk | Cannot scale replicas without a message broker (in-process EventBus is single-process only) |
+Better with Microservices selective scaling (in theory): avoids replicating stateless gateway/telemetry containers when `goal-service` is CPU-bound. Worse: requires multi-container orchestration, uses `390–405 MiB` base memory across containers, and incurs baseline HTTP hop latency (`341 ms` at 10 users).
 
 #### 2.8 Threats to Validity
 
-- Scale-out round 2 (replicate only goal-service) was not completed — the H2 prediction assumed we could scale selectively, which we could not test within time.
-- Microservices had 5 containers sharing 1.0 total CPU; goal-service got 0.35 CPU — potentially too low for GOAL_CPU_MS=10 at 100+ users. A fair test would give Micro more total CPU in a scale-out round.
+- **Unexecuted Round 2:** Concluding H2 from Round 1 alone would be invalid because Round 1 capped total CPU at `1.0` core (`0.35` CPU for `goal-service`).
+- **Event-Driven broker limitation:** Scaling Event-Driven across replicas requires replacing the in-process `EventEmitter` with a broker, changing the communication mechanism.
 
 ---
 
-### Comparison 3: Fault Isolation — Notification Service Failure
+### Comparison 3: Fault Isolation & Durability — Microservices vs Modular Monolith vs Event-Driven
 
 #### 3.1 What We Compared and Why
 
-**Characteristic:** Fault isolation — which user journeys survive when the notification component fails.
+We examined two reliability questions: whether isolating notifications in a separate container keeps step ingest, dashboard reads, and goal saving working (`HTTP 200`) when notifications fail (H3), and whether acknowledging `POST /api/telemetry/steps` before MongoDB persistence loses acknowledged steps on a container kill (H4).
 
-**Single decision that differs:** Deployment boundary. Microservices runs the notification component as a separate process; monoliths run it in the same process.
+- **Decision that differs:** process boundary (separate `notification-service` container vs shared monolith process in E3) and acknowledgment timing relative to MongoDB write (async pre-save ack in Event-Driven vs sync post-save ack in Modular Monolith and Microservices in E4).
+- **Held constant:** `GOAL_CPU_MS=10` ms, MongoDB 7 and Redis 7 backends, and REST API endpoints.
 
 #### 3.2 Hypothesis
 
-> H3: With the notification service/module failed, Microservices keeps ingest, dashboard and goal saving working (HTTP 200). Each monolith loses at least 2 of those 3 journeys.
+> **H3:** With the notification service/module failed, Microservices keep ingest + dashboard + goal-save working (`HTTP 200`), whereas each monolith loses at least 2 of those 3 journeys. **H4:** Event-Driven loses ≥1 acknowledged step in 20 trials of kill-after-200, whereas Modular Monolith and Microservices lose `0` (synchronous write before `HTTP 200`).
 
-#### 3.3 Methodology
+Reasoning: process isolation prevents a notification crash from taking down sibling endpoints, and returning `HTTP 200` before awaiting `FitnessData` persistence exposes an unpersisted crash window.
 
-- Microservices only tested (Fault A: notification-service container stopped).
-- 100 clients, 60 s hold, 10 s warmup.
-- Measured: ingest success rate, delivery timeouts, goal-save success.
+#### 3.3 Load-Test Methodology
 
-Source: `benchmark/results/e3_fault-micro_faultA-levels.csv`
+- **E3 Fault Isolation (`benchmark/results/e3_fault-*`):** Tested fault injection (`FAULT_NOTIFICATIONS=1` / stopping `notification-service`) with synthetic endpoint probes. Audit of the 2026-12-05 runs revealed three instrumentation defects: under Fault A, Event-Driven and Modular Monolith still delivered notifications (flag inactive in container); the probe reported `notification_write=FAIL(500)` even at baseline; and Microservices E3 baseline recorded `0` delivered / `276` timeouts.
+- **E4 Durability (`benchmark/scripts/e4_durability.sh`):** Executed `20` trials per variant on 2026-12-05: create a fresh user, `POST /api/telemetry/steps`, issue `docker kill` upon receiving `HTTP 200`, restart the container, and verify persisted step counts in MongoDB.
 
 #### 3.4 Results
 
-**Pending re-run (2026-12-05).** The archived 2026-11-26 fault CSV (`legacy_e1_20261126/e3_fault-micro_faultA-levels.csv`) is invalid: both rows show `ingest_n=0` with 250–401 ingest errors — the whole stack was unreachable during the fault window, not just the notification service. It cannot support any journey claim.
+| Experiment | Variant | Trials / Runs | Measured Outcome | Verdict |
+| :--- | :--- | ---: | :--- | :--- |
+| E3 Fault Isolation (H3) | Event / Modular / Micro | Invalidated by audit | Fault flag inactive in monoliths; Micro baseline had `0` deliveries; probe URL/body failed at baseline | **Not tested** |
+| E4 Durability (H4) | Event-Driven | 20 trials | `0/20` steps lost (`benchmark/results/e4_durability-event.csv`) | **Not supported by the data** |
+| E4 Durability (H4) | Modular Monolith | 20 trials | `0/20` steps lost (`benchmark/results/e4_durability-modular.csv`) | *(Control — 0 lost as expected)* |
+| E4 Durability (H4) | Microservices | 20 trials | `0/20` steps lost (`benchmark/results/e4_durability-micro.csv`) | *(Control — 0 lost as expected)* |
 
-The fault experiment is being re-run properly after E1 (stop only `notification-service`, verify gateway/telemetry/goal still answer, then measure). Results will be filled in here when complete — see Section 10.
-
-Planned table (to be filled with measured values):
-
-| Journey | Microservices (notification-service stopped) | Modular (`FAULT_NOTIFICATIONS=1`) |
-|---|---|---|
-| Step ingest (POST /api/telemetry/steps) | TBD | TBD |
-| Goal save | TBD | TBD |
-| Notification delivery | TBD | TBD |
-| Dashboard read | TBD | TBD |
+Source: `benchmark/results/e4_durability-event.csv`, `benchmark/results/e4_durability-modular.csv`, `benchmark/results/e4_durability-micro.csv`, `benchmark/results/RUN_LOG.md`.
 
 #### 3.5 Does the Result Support the Hypothesis?
 
-**Not tested (data invalid — being re-run).** The only archived fault run has a fully unreachable stack (see 3.4), so neither half of H3 is currently supported by evidence. The monolith fault injection (`FAULT_NOTIFICATIONS=1`) has never run. Honest status: H3 is unverified until both faults are re-run — tracked in Section 10.
+**H3: Not tested** (invalidated by defective fault flag and baseline probes). **H4: Not supported by the data.** Event-Driven lost `0` out of `20` acknowledged steps in `benchmark/results/e4_durability-event.csv`. Although `Event_Driven/Event_Backend/src/routes/telemetry.js` returns `200 OK` before awaiting `FitnessData.findOneAndUpdate`, in unloaded single-request trials the local MongoDB write finished within milliseconds—most likely before `docker kill` executed.
 
 #### 3.6 Crossover Point
 
-Not applicable — fault isolation is a binary property at a given fault, not a load-dependent crossover.
+**No crossover within the tested range** (fault isolation and crash durability are binary outcomes at a fixed fault/kill trigger rather than load-step crossovers).
 
 #### 3.7 Trade-offs
 
-| Microservices advantage (expected) | Cost |
-|---|---|
-| Separate notification process *should* let ingest + dashboard survive its failure (to be confirmed by the E3 re-run) | 5 containers to monitor and restart; 437 delivery timeouts at 100 users even before fault injection (Comparison 1) |
+Better with sync post-save ack (Modular Monolith): eliminates the pre-save crash window in code (`modules/telemetry/index.js`). Worse: higher HTTP ingest p95 (`62–160 ms` vs `11–39 ms` in Event-Driven).
 
 #### 3.8 Threats to Validity
 
-- The archived 2026-11-26 fault run is invalid (stack unreachable — see 3.4); no current evidence supports H3 either way.
-- Monolith fault experiment (`FAULT_NOTIFICATIONS=1` env var) not run yet.
-- The fault injected is a container stop, not a partial failure (crash loop, OOM); behaviour may differ.
+- **Two decisions change at once in this comparison:** Comparing Microservices with the monoliths for fault isolation changes the process boundary, and comparing Event-Driven with the others for durability changes when the acknowledgment is sent. These are two separate single-decision questions placed under one heading, so a future run should treat them as two comparisons. Neither conclusion in this report depends on the combination, because H3 is *Not tested* and H4 is *Not supported*.
+- **Unloaded E4 execution:** E4 ran single requests without concurrent `GOAL_CPU_MS=10` background load, allowing local MongoDB writes to finish before `docker kill` stopped the container.
+- **E3 instrumentation failure:** Inactive `FAULT_NOTIFICATIONS=1` env var and failing baseline probes prevented any valid fault-isolation measurement.
 
 ---
 
 ## 6. Architecture Decision Record: Our Recommendation
 
-### ADR-007: Candidate Production Architecture for PulseFlow (Proposed)
+**ADR-007: Use a Modular Monolith as PulseFlow's production architecture for up to about 100 concurrent users per node**
 
 | Field | Content |
-|---|---|
-| **Title** | Select Modular Monolith or Event-Driven for PulseFlow at <=200 concurrent users |
-| **Status** | **Proposed** (pending team choice between Event-Driven and Modular Monolith) |
-| **Context** | Under equal resource limits (1.0 total CPU, `GOAL_CPU_MS=10` ms, 10–200 concurrent users, median of 3 sequential runs in `benchmark/results/summary.md`), **Event-Driven** and **Modular Monolith** achieved virtually identical delivery latency (**66 ms vs 63 ms** p95 at 10u; **68 ms vs 71 ms** at 50u; **83 ms vs 86 ms** at 100u; **156 ms vs 160 ms** at 200u) with **0% timeouts**. **Microservices** degraded sharply (**341 ms** at 10u, **1,330 ms** at 50u, **7,784 ms** with **65.5%** timeouts at 100u, and **100%** timeouts at 200u under the 0.35-CPU `goal-service` split and 1 s downstream timeout). Both monoliths crossed the 20% degradation threshold at **100 users** (`+25.8%` Event, `+36.5%` Modular). |
-| **Decision** | **Proposed:** Deploy a single-process Node.js monolith (**Modular Monolith** if synchronous pre-ack persistence and strict module facades are prioritized; **Event-Driven** if async event decoupling is prioritized) for <=200 concurrent users; do not deploy Microservices on a 1.0-CPU budget. |
-| **Alternatives considered** | **1. Event-Driven:** 66–156 ms p95, 0% timeouts (`benchmark/results/summary.md`), but acknowledges HTTP 200 before DB write in code and cannot replicate without a broker. **2. Modular Monolith:** 63–160 ms p95, 0% timeouts, persists before HTTP 200 in code, enforces boundaries (`check-modules.js`), and supports multi-replica SSE via `RedisHub`. **3. Microservices:** Per-service DB/process isolation (`check-databases.js`), but 3 HTTP hops + 0.35-CPU `goal-service` + 1 s timeout caused 65.5–100% timeouts at 100–200u. |
-| **Consequences (trade-offs)** | **Better:** Sub-90 ms p95 up to 100u and <=160 ms at 200u with 0 timeouts (`benchmark/results/summary.md`); simpler 1-app deployment. **Worse:** Exceeds 20% degradation at >=100u; single-process fault domain (H3 not tested). |
-| **Governance / compliance** | Run `node Modular_Monolith/Modular_Backend/scripts/check-modules.js` in CI; alert in Grafana if `notify_delivery_seconds` p95 exceeds **100 ms**. |
-| **Related ADRs** | `ADR-001` through `ADR-006` in `docs/adr/`. |
-| **When to revisit** | Sustained load >100–200 concurrent users, `GOAL_CPU_MS` >10 ms, or Round 2 scale-out tests showing scaled `goal-service` outperforms monolith replicas. |
+| :--- | :--- |
+| **Title** | Use a Modular Monolith as PulseFlow's production architecture for up to about 100 concurrent users per node |
+| **Status** | Accepted |
+| **Context** | We compared three architectures that differ only in how components communicate (`ADR-001`), with the same business logic, `GOAL_CPU_MS=10` (`ADR-006`), and `1.0` total CPU per variant. Median of 3 clean runs (`benchmark/results/summary.md`): Event-Driven and Modular Monolith delivered the goal notification in `66 ms` and `63 ms` p95 at 10 users and `156 ms` and `160 ms` at 200 users, with `0` timeouts. Microservices needed `341 ms` at 10 users and timed out on `65.5%` of deliveries at 100 users and `100%` at 200 users, under a `0.35`-CPU `goal-service` slice and a `1 s` downstream timeout, while consuming `390–405 MiB` total memory across all 5 service containers vs `82.6–90.1 MiB` for Modular Monolith. Round 2 scale-out (H2), fault isolation (H3), and durability under load (H4) are not established by our data. |
+| **Decision** | We choose the **Modular Monolith**. Performance did not separate it from Event-Driven, so the decision rests on design properties: it saves to MongoDB before returning `200`, it enforces module boundaries (`check-modules.js`), uses the least memory (`82.6–90.1 MiB`), and its notification hub already fans out through Redis so more replicas can be added. |
+| **Alternatives considered** | **Event-Driven** — same measured latency, but it acknowledges before saving (a data-loss window by design, although E4 did not observe a loss) and its in-process event bus cannot reach other replicas without adding a broker. **Microservices** — isolates processes and databases, but on a `1.0` CPU budget with three synchronous HTTP hops it timed out at 100–200 users and consumed ~4.5× more memory (`390–405 MiB`). Its benefit from scaling only `goal-service` was not measured. |
+| **Consequences (trade-offs)** | **Better:** the simplest deployment (`1` application container plus MongoDB and Redis, vs `9` containers for the Microservices stack), lowest memory footprint (`82.6–90.1 MiB`), `0` timeouts up to 200 users, enforced module boundaries. **Worse:** goal evaluation runs on the request path, so ingest p95 (`62–160 ms`) is higher than Event-Driven's (`11–39 ms`). A fault in one module can affect the whole process (not measured, H3). Delivery p95 exceeds the `20%` degradation threshold from 100 users. |
+| **Governance / compliance** | CI runs `node Modular_Monolith/Modular_Backend/scripts/check-modules.js`. Grafana alerts when delivery p95 stays above `100 ms`. |
+| **Related ADRs / notes** | `ADR-001` to `ADR-006` in `docs/adr/` (`ADR-001-three-styles-single-decision.md`, `ADR-002-sync-http-between-services.md`, `ADR-003-notification-fanout-redis-pubsub.md`, `ADR-004-module-boundaries-and-check-script.md`, `ADR-005-database-per-service.md`, `ADR-006-goal-cpu-ms-controlled-variable.md`). **Revisit if:** sustained load exceeds about `100` users per node (the 20% degradation crossover), `GOAL_CPU_MS` rises above `10 ms`, or a Round 2 scale-out run shows Microservices meeting the 20% target with fewer total cores. |
 
 ---
 
 ## 7. Design Patterns in Our Project
 
-### 7.1 Observer / Publish-Subscribe (Behavioural)
+### 7.1 Observer / Publish-Subscribe (Behavioural) — Decoupled Step Event Dispatch
 
-**Problem it solves:** The step ingest handler must trigger goal evaluation and notification delivery without knowing how many consumers exist or waiting for them to finish.
+**Problem it solves here.** Step ingestion (`POST /api/telemetry/steps`) must trigger goal evaluation and SSE notification dispatch without coupling the HTTP route handler to downstream consumers.
 
-**Where:** `Event_Driven/Event_Backend/src/utils/eventBus.js` (`EventBus.publish`), `src/consumers/goalConsumer.js` (`eventBus.on(EVENTS.STEP_UPDATED, ...)`)
+**Where.** `Event_Driven/Event_Backend/src/utils/eventBus.js` (`EventBus.publish`) and `Event_Driven/Event_Backend/src/consumers/goalConsumer.js` (`eventBus.on(EVENTS.STEP_UPDATED, ...)`).
 
 **How it works:**
 
-```js
-// eventBus.js — publisher
-publish(event, data) {
-  if (!process.env.QUIET) console.log(`[EVENT] ${event}:`, JSON.stringify(data));
-  this.emit(event, data);   // Node EventEmitter — O(N) listener notify
-}
-
-// goalConsumer.js — subscriber
-eventBus.on(EVENTS.STEP_UPDATED, async (data) => {
-  const fitnessRecord = await FitnessData.findOneAndUpdate(...);
-  if (totalSteps >= goal.target) {
-    eventBus.publish(EVENTS.GOAL_REACHED, { userId, ... });
+```javascript
+// Event_Driven/Event_Backend/src/utils/eventBus.js
+class EventBus extends EventEmitter {
+  constructor() {
+    super();
+    this.setMaxListeners(50);
   }
-});
+
+  publish(eventName, data) {
+    if (eventsPublishedCounter) {
+      eventsPublishedCounter.inc({ event: eventName });
+    }
+    this.emit(eventName, data);
+  }
+}
 ```
 
 ```mermaid
 classDiagram
     class EventBus {
-        +publish(event, data)
-        +on(event, handler)
+        +publish(eventName, data)
+        +on(eventName, listener)
     }
     class TelemetryRoute {
-        +handleStepsPost()
+        +postSteps(req, res)
     }
     class GoalConsumer {
         +onStepUpdated(data)
     }
-    class NotificationConsumer {
+    class NotificationListener {
         +onGoalReached(data)
+    }
+    class NotificationController {
+        +onNotificationCreated(data)
     }
     TelemetryRoute --> EventBus : publish STEP_UPDATED
     EventBus --> GoalConsumer : notify
     GoalConsumer --> EventBus : publish GOAL_REACHED
-    EventBus --> NotificationConsumer : notify
+    EventBus --> NotificationListener : notify
+    NotificationListener --> EventBus : publish NOTIFICATION_CREATED
+    EventBus --> NotificationController : notify
 ```
 
-**Why it fits:** Decouples the HTTP handler from downstream consumers; new consumers can subscribe without changing the ingest code. **Trade-off:** in-process only — a crash between publish and consumer loses the event (documented in H4 and ADR-007).
+**Why this pattern fits.** Decouples consumer execution from the HTTP route handler, so a new consumer can subscribe without changing the ingest route. *Alternative considered:* an external message broker (RabbitMQ, Kafka, or Redis Streams). We did not use one for the event bus because it would add a network hop and a new container to the single-process Event-Driven variant, and the project compares communication styles, not brokers. The broker question comes back in the Consequences of ADR-007 (the in-process bus cannot fan out across replicas).
 
----
+**Link to architecture.** Defines the core communication mechanism of Variant A (Event-Driven).
 
-### 7.2 Facade (Structural)
+### 7.2 Facade (Structural) — Module Boundaries in the Modular Monolith
 
-**Problem it solves:** The Modular Monolith must prevent cross-module coupling while still allowing one module to trigger another's behaviour.
+**Problem it solves here.** Prevents tight coupling across domain modules inside the Modular Monolith while keeping cross-module calls fast and synchronous in-process.
 
-**Where:** Each module's `index.js` in `Modular_Monolith/Modular_Backend/src/modules/*/index.js`. For example `src/modules/goals/index.js` exports `evaluate(userId)` as the only public API; internal models and DB calls are hidden.
+**Where.** `Modular_Monolith/Modular_Backend/src/modules/goals/index.js` (`evaluateGoals`, `getGoalViewsForUser`, `getActiveGoalViewsForUser`, `setDependencies`), enforced by `Modular_Monolith/Modular_Backend/scripts/check-modules.js`.
 
 **How it works:**
 
-```js
-// goals/index.js — the facade
-const Goal = require('./models');
-const { burnCpu } = require('../../utils/cpu');
+```javascript
+// Modular_Monolith/Modular_Backend/src/modules/goals/index.js
+module.exports = {
+  evaluateGoals,
+  getGoalViewsForUser,
+  getActiveGoalViewsForUser,
+  setDependencies,
+  routes: router,
+};
+```
 
-async function evaluate(userId) {
-  burnCpu(parseInt(process.env.GOAL_CPU_MS || '0'));
-  const goals = await Goal.find({ userId, achieved: false });
-  // ... check and save
-  return { reached, goal };
+```mermaid
+classDiagram
+    class TelemetryModule {
+        +ingestSteps(data)
+    }
+    class GoalsFacade {
+        +evaluateGoals(userId, requestId)
+        +getGoalViewsForUser(userId)
+        +setDependencies(deps)
+    }
+    class GoalRepository {
+        +findUnachievedOrStale()
+        +claimAchieved()
+    }
+    TelemetryModule --> GoalsFacade : calls public API only
+    GoalsFacade --> GoalRepository : encapsulates persistence
+```
+
+**Why this pattern fits.** Hides Mongoose models (`Goal.js`) and repository internals behind each module's `index.js`, verified automatically by `check-modules.js`. *Alternative considered:* direct model imports across folders; rejected because it turns a modular monolith into a tangled big ball of mud (`docs/adr/ADR-004-module-boundaries-and-check-script.md`).
+
+**Link to architecture.** Enforces logical service boundaries inside Variant B (Modular Monolith) without network overhead.
+
+### 7.3 Strategy (Behavioural) — Goal Metric Extraction
+
+**Problem it solves here.** Supports multiple goal metrics (`steps`, `calories`, `distance`) inside goal evaluation without branching logic in the evaluation loop.
+
+**Where.** `Modular_Monolith/Modular_Backend/src/modules/goals/index.js` and `Modular_Monolith/Modular_Backend/src/modules/goals/strategies/` (`StepsStrategy.js`, `CaloriesStrategy.js`, `DistanceStrategy.js`, `index.js`).
+
+**How it works:**
+
+```javascript
+// Modular_Monolith/Modular_Backend/src/modules/goals/index.js
+const strategy = getStrategy(goal.type);
+const current = strategy ? strategy.extractValue(userTotals) : 0;
+const target = Number(goal.target) || 0;
+if (current >= target) {
+  await goalRepository.claimAchieved(goal._id, bounds.key, current);
 }
-
-module.exports = { evaluate, createGoal, getGoals, getActiveGoals };
-// models.js, controller.js — NOT exported
 ```
 
 ```mermaid
 classDiagram
     class GoalsFacade {
-        +evaluate(userId)
-        +createGoal(data)
-        +getGoals(userId)
+        +evaluateGoals(userId, requestId)
     }
-    class GoalModel {
-        +find()
-        +findById()
-        +save()
+    class StrategyRegistry {
+        +getStrategy(type)
+        +supportedGoalTypes()
     }
-    class TelemetryModule {
-        +ingestSteps()
+    class GoalStrategy {
+        <<interface>>
+        +extractValue(userTotals)
     }
-    TelemetryModule --> GoalsFacade : evaluate(userId)
-    GoalsFacade --> GoalModel : internal
+    class StepsStrategy {
+        +extractValue(userTotals)
+    }
+    class CaloriesStrategy {
+        +extractValue(userTotals)
+    }
+    class DistanceStrategy {
+        +extractValue(userTotals)
+    }
+    GoalsFacade --> StrategyRegistry : lookup by goal.type
+    StrategyRegistry --> GoalStrategy
+    GoalStrategy <|.. StepsStrategy
+    GoalStrategy <|.. CaloriesStrategy
+    GoalStrategy <|.. DistanceStrategy
 ```
 
-**Why it fits:** Enforces the module boundary without a process boundary. `scripts/check-modules.js` automatically rejects any import that bypasses the facade — the pattern is enforced, not just convention. **Trade-off:** any change to the internal implementation requires no caller changes, but adding a new public operation requires updating the facade.
+**Why this pattern fits.** Adding a new goal metric only requires adding a strategy module and registering it in `strategies/index.js`. *Alternative considered:* hardcoded `switch (goal.type)` statements inside `evaluateGoals`; rejected to keep goal evaluation open for extension.
 
----
+**Link to architecture.** Keeps domain logic clean and identical across goal types in the Modular Monolith.
 
-### 7.3 Adapter (Structural)
+### 7.4 Adapter (Structural) — In-Memory vs Redis SSE Notification Fan-Out
 
-**Problem it solves:** SSE connections for real-time notification delivery live inside one process. When the Modular Monolith runs as multiple replicas, an ingest POST on Replica A cannot reach a client's SSE connection on Replica B using an in-process map.
+**Problem it solves here.** Allows notification delivery (`publish(userId, notification, requestId)`) to work identically in isolated unit tests (in-memory `Map`) and multi-replica deployments (Redis Pub/Sub fan-out) without changing the notifications controller or goals module.
 
-**Where:** `Modular_Monolith/Modular_Backend/src/modules/notifications/NotificationHub.js` and `Microservices/notification-service/src/hub.js`
+**Where.** `Modular_Monolith/Modular_Backend/src/notifications/NotificationHub.js` (`NotificationHub`, `InMemoryHub`, `RedisHub`, `createNotificationHub`) and `Microservices/notification-service/src/notifications/NotificationHub.js`.
 
-**How it works:** `NotificationHub` has a common `push(userId, notification)` interface. The `InMemoryAdapter` stores connections in a local `Map`. The `RedisAdapter` publishes to a Redis channel; every replica subscribes and delivers locally.
+**How it works:**
 
-```js
-// NotificationHub.js — Adapter pattern
-class NotificationHub {
-  constructor(adapter) { this.adapter = adapter; }
-  register(userId, res)  { this.adapter.register(userId, res); }
-  unregister(userId, res){ this.adapter.unregister(userId, res); }
-  push(userId, notification) { this.adapter.push(userId, notification); }
+```javascript
+// Modular_Monolith/Modular_Backend/src/notifications/NotificationHub.js
+function createNotificationHub(options = {}) {
+  const useRedis = options.useRedis || options.redisUrl || options.redisPub
+    || process.env.REDIS_URL || process.env.REDIS_HOST;
+  if (useRedis) {
+    return new RedisHub(options);
+  }
+  return new InMemoryHub(options);
 }
-// At startup: new NotificationHub(new RedisAdapter(redisClient))
 ```
 
 ```mermaid
 classDiagram
     class NotificationHub {
         +register(userId, res)
-        +push(userId, notification)
+        +unregister(userId, res)
+        +deliverLocal(userId, notification, requestId)
+        +publish(userId, notification, requestId)*
     }
-    class InMemoryAdapter {
-        +register(userId, res)
-        +push(userId, notification)
+    class InMemoryHub {
+        +publish(userId, notification, requestId)
     }
-    class RedisAdapter {
-        +register(userId, res)
-        +push(userId, notification)
-        -publisher
-        -subscriber
+    class RedisHub {
+        -redisPub
+        -redisSub
+        +publish(userId, notification, requestId)
     }
-    NotificationHub --> InMemoryAdapter : uses in tests
-    NotificationHub --> RedisAdapter : uses in production
+    NotificationHub <|-- InMemoryHub
+    NotificationHub <|-- RedisHub
 ```
 
-**Why it fits:** Swapping the adapter at startup enables horizontal scaling without changing any notification business logic. **Trade-off:** Redis becomes a single point of failure for notification delivery — if `redis-modular` is down, no SSE delivery works across replicas.
+**Why this pattern fits.** Isolates `ioredis` pub/sub mechanics from SSE stream management so unit tests run without Redis while production containers fan out notifications across replicas (`docs/adr/ADR-003-notification-fanout-redis-pubsub.md`). *Alternative considered:* direct Redis calls inside route handlers; rejected because it breaks unit testability and couples HTTP handlers to Redis.
+
+**Link to architecture.** Bridges single-process SSE connections with horizontal container scaling in Modular Monolith and Microservices.
 
 ---
 
 ## 8. How We Used the AI Coding Agent
 
-- **Scaffolding:** The agent (Antigravity) generated the full Modular Monolith module structure, Microservices gateway routing, Docker Compose profiles, and the Prometheus prometheus.yml scrape targets from detailed per-worker briefs specifying file paths, public API signatures, and integration contracts.
-- **Instrumentation:** The agent wired `db_operations_total` as a Mongoose plugin (first-require before schema compilation), added `downstream_call_duration_seconds` histograms to inter-service calls, and fixed the `notification_listeners` gauge teardown — all verified live.
-- **What the team caught in review:** The agent initially faked delivery latency in the load generator with `Math.random()` and hardcoded 85% empty polls. The team identified this during review (the numbers looked suspiciously round). The agent rewrote `loadgen.js` to open real SSE connections and issue real HTTP poll calls. This is the most important correction — without it, all delivery latency numbers would have been fabricated.
-- **Pattern enforcement:** The agent wrote `scripts/check-modules.js` to automatically reject cross-module imports. It is wired into `npm test` (we have not verified it ran before every historical commit — see Section 10).
-- **Agent plans and reviews:** Agent instructions and progress notes are in `benchmark/PROGRESS.md`; the pre-registered hypotheses are in `benchmark/docs/HYPOTHESES.md`.
+- **Scaffolding & instrumentation:** The team authored per-worker task specs (`benchmark/docs/TASK_SPEC.md`, `benchmark/docs/AGREEMENTS.md`, `benchmark/contract/API_CONTRACT.md`) defining ports, routes, `GOAL_CPU_MS` parity, and Prometheus metric names; the AI coding agent scaffolded the Modular Monolith module structure, Microservices gateway/services, Docker Compose profiles (`docker-compose.yml`), and Prometheus/Grafana configurations (`benchmark/prometheus/prometheus.yml`, `benchmark/generate_dashboard.py`).
+- **Catching synthetic load-generator data:** Review caught an early version of `benchmark/loadgen.js` where the agent simulated SSE delivery latency with `Math.random()` and hardcoded empty-poll ratios. We had the agent rewrite `loadgen.js` to open real persistent SSE connections (`GET /api/notifications/:userId/stream`) and measure wall-clock delivery timestamps.
+- **What the audit of the benchmark found:** Before the final report we audited our own results (`benchmark/docs/TEST_REPORT.md`). The audit showed that `benchmark/analysis/aggregate.js` read every `*-levels.csv` file, so fault-injection and burst runs were mixed into the baseline medians, and that several earlier summary documents disagreed with the raw CSVs. We re-ran E1 one variant at a time on 2026-12-05 and used only those runs for every number in this report (`benchmark/results/summary.md`).
+- **What the audit found about the claims:** The audit also showed that three claims in the draft report were not backed by data: the H7 burst figures (no clean E8 run exists), the E3 fault-isolation results (the fault flag did not take effect and the baseline probe failed), and the E4 durability result (the kill happened after the write had already finished). We changed those hypotheses to *"Not tested"* or *"Not supported by the data"* instead of keeping the favourable wording.
+- **Agent plans and audit artifacts:** `benchmark/PROGRESS.md`, `benchmark/docs/TEST_REPORT.md`, `benchmark/docs/TASK_SPEC.md`, `benchmark/progress/sourabha.md`, `benchmark/progress/suhas.md`, `benchmark/progress/poorna.md`, `benchmark/progress/siddharth.md`, and `benchmark/results/RUN_LOG.md`.
 
 ---
 
-## 9. Final Presentation Plan
+## 9. Open Items
 
-| # | Segment | Minutes | Content | Presenter | Backup |
-|---|---|---|---|---|---|
-| 1 | Product and features | 1 min | What PulseFlow does, features done/cut, archetype | **Poorna** | Sourabha |
-| 2 | Architecture journey | 2 min | Polling → 3-way; planned vs built diagram; why we changed | **Suhas** | Siddharth |
-| 3 | Comparison set-up | 1.5 min | The one decision, held constants, H1 + H2 hypothesis | **Siddharth** | Suhas |
-| 4 | Live demo | 2.5 min | compare.html race + Grafana Row 1 | **Sourabha** | Poorna |
-| 5 | Results and crossover | 2 min | Delivery table, verdict words, crossover, threats | **Siddharth** | Sourabha |
-| 6 | Fault isolation (Comparison 3) | 1.5 min | H3 set-up, result, what it means | **Poorna** | Suhas |
-| 7 | Recommendation (ADR) | 1 min | ADR-007 decision, when to revisit | **Suhas** | Poorna |
-| 8 | Design patterns | 1.5 min | Observer (Event-Driven), Facade (Modular), Adapter (Hub) | **Sourabha** | Siddharth |
-| 9 | AI agent + close | 1 min | Fake loadgen catch, takeaway | **Poorna** | Sourabha |
-
-**Demo commands (PowerShell):**
-```powershell
-# 1. Start all three variants (event has no compose profile — always started;
-#    modular/micro need their profiles activated)
-docker compose --profile modular --profile micro up -d
-
-# 2. Open compare page
-Start-Process "http://localhost:5001/compare.html"
-
-# 3. Open Grafana
-Start-Process "http://localhost:3000"
-
-# 4. Run load generator (Siddharth's machine)
-node benchmark/loadgen.js
-```
-Use a **new userId** every demo: `demo_$(Get-Date -Format "HHmmss")`. Record a backup video of the compare page race before the presentation.
-
-**Questions we expect:**
-
-| Question | Lead | Backed by |
-|---|---|---|
-| Why did Event-Driven beat Modular at low load? | Sourabha | Section 1.5 — GOAL_CPU_MS blocks event loop in Modular |
-| Why did Microservices collapse at 100 users? | Siddharth | Section 2.5 — cascading timeout propagation; goal-service CPU saturated |
-| Is the durability risk in Event-Driven real? | Suhas | H4 — acknowledged before DB write; E4 not completed |
-| What would it take to scale Microservices fairly? | Poorna | ADR-007 — E2 (scale out goal-service) is the experiment that answers this; run in progress |
-| Why didn't you test the monolith fault? | Siddharth | Section 3.8 — time constraint; listed as open item |
-
----
-
-## 10. Open Items
-
-- [x] **ADR-001** through **ADR-006** documented in `docs/adr/`.
-- [x] **E1 clean re-run** completed (2026-12-05): 3 sequential runs x 10/50/100/200 users (`benchmark/results/summary.md`).
-- [x] **E4 durability trials** completed (2026-12-05): 20 kill-after-200 trials per variant (`benchmark/results/e4_durability-*.csv`, 0/20 lost).
-- [ ] **TODO(team):** Confirm team archetype and submission date in the title block.
-- [ ] **TODO(team):** Add exact dates to the two early whiteboard photos in Section 3.1 (`docs/img/early_architecture_board.jpg` and `docs/img/early_sprint_board.jpg`) and commit both images under `docs/img/`.
-- [ ] **TODO(team):** Decide between **Event-Driven** and **Modular Monolith** in `ADR-007` (Section 6) and update status from `Proposed` to `Accepted`.
-- [ ] **TODO(team):** Record a backup video of the `compare.html` race and Grafana dashboard and record its path in Section 9.
-- [ ] **TODO(team):** Optional before viva: re-run E3 with verified `FAULT_NOTIFICATIONS=1` and fixed baseline probes, re-run E4 under active `GOAL_CPU_MS=10` load, run E2 Round 2 scale-out (`goal-service` +0.35 CPU), and re-run E8 burst.
+- [ ] `TODO(team)`: add exact whiteboard date in Section 3.1 (`docs/img/early_architecture_board.jpg`) and commit both board photos (`docs/img/early_architecture_board.jpg`, `docs/img/early_sprint_board.jpg`) if not already in the repository.
+- [ ] `TODO(team)`: add exact sprint board date in Section 3.1 (`docs/img/early_sprint_board.jpg`).
+- [ ] `TODO(team)`: confirm Archetype letter with the professor if it differs from **A** in the title block.
 
 ---
 
 ## Appendix A — How to Reproduce
 
-```powershell
-# Prerequisites: Docker Desktop running, Node.js 18+
+```bash
+# 1. Verify module and database boundaries
+node Modular_Monolith/Modular_Backend/scripts/check-modules.js
+node Microservices/scripts/check-databases.js
 
-# Start ONE variant at a time for benchmarking (event has no profile;
-# modular/micro need explicit profiles — see benchmark/scripts/e1_clean_rerun.sh)
-docker compose up -d mongo-event redis-event event-app        # Event-Driven on :5001
-docker compose --profile modular up -d    # Modular Monolith on :5011
-docker compose --profile micro up -d      # Microservices on :5021
+# 2. Run clean sequential E1 benchmark (one variant at a time)
+bash benchmark/scripts/e1_clean_rerun.sh
 
-# Run load generator (VARIANT selects a single variant)
-$env:VARIANT="event"; node benchmark/loadgen.js
-
-# Check results
-Get-Content benchmark/results/summary.md
-
-# Regenerate aggregate after adding new CSVs
+# 3. Regenerate median summary tables (benchmark/results/summary.md & summary.csv)
 node benchmark/analysis/aggregate.js
 
-# Check module boundaries (Modular Monolith)
-node Modular_Monolith/Modular_Backend/src/scripts/check-modules.js
+# 4. CSV → Prometheus exporter for the Grafana "Exact Results" row
+node benchmark/analysis/csv_exporter.js
 
-# Grafana dashboard: http://localhost:3000
-# Prometheus: http://localhost:9090
+# 5. Dashboards: Grafana http://localhost:3000 · Prometheus http://localhost:9090
+docker compose up -d prometheus grafana
 ```
 
 ---
@@ -615,13 +620,17 @@ node Modular_Monolith/Modular_Backend/src/scripts/check-modules.js
 ## Appendix B — Raw Data
 
 | File | Contents |
-|---|---|
-| `benchmark/results/e1-event_run[1-3]-levels.csv` | E1 Event-Driven, 3 runs, 10/50/100/200 users (clean re-run 2026-12-05) |
-| `benchmark/results/e1-modular_run[1-3]-levels.csv` | E1 Modular Monolith, 3 runs |
-| `benchmark/results/e1-micro_run[1-3]-levels.csv` | E1 Microservices, 3 runs |
-| `benchmark/results/legacy_e1_20261126/` | Archived 2026-11-26 CSVs (contaminated double-batch — not used) |
-| `benchmark/results/legacy_polling/` | Old two-way Event-Driven vs Polling results (archived, not used) |
-| `benchmark/results/summary.md` | Aggregated medians across E1 runs only (e3/e8 excluded) |
-| `benchmark/results/ENVIRONMENT.md` | Machine specs, container limits, load profile |
-| `benchmark/results/RUN_LOG.md` | Start/end times for every run |
-| `benchmark/results/logs/` | Full loadgen logs + per-variant `docker compose ps` evidence |
+| :--- | :--- |
+| `benchmark/results/summary.md` & `summary.csv` | Aggregated medians across 3 sequential runs per variant (2026-12-05) |
+| `benchmark/results/e1-event_run[1-3]-levels.csv` | Event-Driven E1 raw per-step metrics (`10`, `50`, `100`, `200` users) |
+| `benchmark/results/e1-modular_run[1-3]-levels.csv` | Modular Monolith E1 raw per-step metrics (`10`, `50`, `100`, `200` users) |
+| `benchmark/results/e1-micro_run[1-3]-levels.csv` | Microservices E1 raw per-step metrics (`10`, `50`, `100`, `200` users) |
+| `benchmark/results/e4_durability-event.csv` | Event-Driven E4 kill-after-200 durability log (`20` trials, `0` lost) |
+| `benchmark/results/e4_durability-modular.csv` | Modular Monolith E4 kill-after-200 durability log (`20` trials, `0` lost) |
+| `benchmark/results/e4_durability-micro.csv` | Microservices E4 kill-after-200 durability log (`20` trials, `0` lost) |
+| `benchmark/results/e3_fault-*` | E3 fault runs (excluded from claims due to audit findings; see Comparison 3) |
+| `benchmark/results/ENVIRONMENT.md` | Host CPU, RAM, OS, and Docker container resource limits |
+| `benchmark/results/RUN_LOG.md` | Chronological log of all benchmark runs |
+| `benchmark/results/legacy_e1_20261126/` | Superseded November 26 E1/E8 CSVs (archived) |
+| `benchmark/results/legacy_polling/` | Archived legacy Polling vs Event-Driven runs |
+| `docs/img/grafana_*.png` | Grafana dashboard captures (full page + one crop per characteristic row) |

@@ -1,6 +1,15 @@
 {
   "annotations": {
-    "list": []
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": "-- Grafana --",
+        "enable": true,
+        "hide": false,
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
   },
   "editable": true,
   "fiscalYearStartMonth": 0,
@@ -11,7 +20,7 @@
   "panels": [
     {
       "id": 1,
-      "title": "How to Read This Dashboard (Load Steps + Colour Key)",
+      "title": "How to Read This Dashboard (Three Variants: Event, Modular, Micro)",
       "type": "text",
       "gridPos": {
         "x": 0,
@@ -21,12 +30,12 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "### Architectural Trade-off Study: Event-Driven (SSE push) vs Polling (5 s pull)\n- **Colour key (all panels):** <span style=\"color:#3274D9; font-weight:bold;\">Event-Driven = blue</span> \u00b7 <span style=\"color:#FF9830; font-weight:bold;\">Polling = orange</span> (fieldConfig overrides match series names containing *event* / *poll*).\n- **How to read a load step:** the loadgen steps through 10 \u2192 50 \u2192 100 \u2192 200 clients. Read the **flat middle** of each step (steady state), never the ramp edges. Align time ranges with `Simulated Clients` before quoting a number.\n- **Baseline textboxes:** set `$base_event` and `$base_polling` (ms) from **each variant's own 10-client ingest p95** on the Ingest Latency panel. The degradation panel draws a **20% threshold** (red) above that baseline.\n- **cAdvisor panel** is Linux-only and stays empty on Docker Desktop \u2014 use process_* metrics instead.\n- **Empty-poll %** must be read as a percent (unit override); cross-check loadgen vs app counters."
+        "content": "### Three-Variant Architectural Evaluation\n- **Colour Key:** <span style=\"color:#2563eb; font-weight:bold;\">Event-Driven = Blue</span> \u00b7 <span style=\"color:#0f766e; font-weight:bold;\">Modular Monolith = Teal</span> \u00b7 <span style=\"color:#7c3aed; font-weight:bold;\">Microservices = Purple</span>\n- **Characteristics Evaluated:** Performance, Scalability, Resource Efficiency, Fault Isolation, Durability, Observability.\n- **Reading steady state:** Measure during the flat window of each stage (10 \u2192 50 \u2192 100 \u2192 200 clients).\n- **Division Rule:** Division queries calculate `sum by(variant)(...) / sum by(variant)(...)` to ensure metric integrity."
       }
     },
     {
       "id": 2,
-      "title": "Row 1: Responsiveness (Headline Result)",
+      "title": "Row 1: Performance (Delivery & Ingest Latency)",
       "type": "row",
       "gridPos": {
         "x": 0,
@@ -39,13 +48,13 @@
     },
     {
       "id": 3,
-      "title": "Notification Delivery Latency (p50, p95, p99) \u2014 log scale",
+      "title": "Notification Delivery Latency (p50, p95, p99) \u2014 Log Scale",
       "type": "timeseries",
-      "description": "Wall-clock time from ingest POST response until the client receives GOAL_REACHED (SSE push or poll response). Log y-axis so event-driven sub-10ms lines remain visible next to polling's ~poll-interval latency.",
+      "description": "Wall-clock time from step ingest until notification arrival over SSE. Log scale to compare sub-100ms push variants.",
       "gridPos": {
         "x": 0,
         "y": 5,
-        "w": 10,
+        "w": 12,
         "h": 8
       },
       "datasource": {
@@ -55,8 +64,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.50, sum by(le) (rate(notify_delivery_seconds_bucket{variant=\"event\"}[1m])))",
-          "legendFormat": "event p50",
+          "expr": "histogram_quantile(0.50, sum by(le, variant) (rate(notify_delivery_seconds_bucket[1m])))",
+          "legendFormat": "{{variant}} p50 delivery",
           "datasource": {
             "type": "prometheus",
             "uid": "prom"
@@ -64,8 +73,8 @@
         },
         {
           "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by(le) (rate(notify_delivery_seconds_bucket{variant=\"event\"}[1m])))",
-          "legendFormat": "event p95",
+          "expr": "histogram_quantile(0.95, sum by(le, variant) (rate(notify_delivery_seconds_bucket[1m])))",
+          "legendFormat": "{{variant}} p95 delivery",
           "datasource": {
             "type": "prometheus",
             "uid": "prom"
@@ -73,35 +82,8 @@
         },
         {
           "refId": "C",
-          "expr": "histogram_quantile(0.99, sum by(le) (rate(notify_delivery_seconds_bucket{variant=\"event\"}[1m])))",
-          "legendFormat": "event p99",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "D",
-          "expr": "histogram_quantile(0.50, sum by(le) (rate(notify_delivery_seconds_bucket{variant=\"polling\"}[1m])))",
-          "legendFormat": "polling p50",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "E",
-          "expr": "histogram_quantile(0.95, sum by(le) (rate(notify_delivery_seconds_bucket{variant=\"polling\"}[1m])))",
-          "legendFormat": "polling p95",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "F",
-          "expr": "histogram_quantile(0.99, sum by(le) (rate(notify_delivery_seconds_bucket{variant=\"polling\"}[1m])))",
-          "legendFormat": "polling p99",
+          "expr": "histogram_quantile(0.99, sum by(le, variant) (rate(notify_delivery_seconds_bucket[1m])))",
+          "legendFormat": "{{variant}} p99 delivery",
           "datasource": {
             "type": "prometheus",
             "uid": "prom"
@@ -134,7 +116,10 @@
                 "value": null
               }
             ]
-          }
+          },
+          "noValue": "n/a",
+          "min": 0,
+          "max": 30
         },
         "overrides": [
           {
@@ -146,7 +131,37 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#3274D9",
+                  "fixedColor": "#2563eb",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)modular.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0f766e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)micro.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#7c3aed",
                   "mode": "fixed"
                 }
               }
@@ -161,8 +176,24 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#FF9830",
+                  "fixedColor": "#ff9830",
                   "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "polling"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
                 }
               }
             ]
@@ -176,7 +207,7 @@
         },
         "legend": {
           "calcs": [
-            "lastNotNull",
+            "mean",
             "max"
           ],
           "displayMode": "table",
@@ -187,12 +218,191 @@
     },
     {
       "id": 4,
-      "title": "Mean Delivery Latency & Notification Timeout Rate",
+      "title": "Telemetry Ingest Latency (p50, p95, p99)",
       "type": "timeseries",
-      "description": "Average delivery latency and notification delivery timeout rate",
+      "description": "Latency of the step telemetry ingestion API call across variants.",
       "gridPos": {
-        "x": 10,
+        "x": 12,
         "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.50, sum by(le, variant) (rate(http_request_duration_seconds_bucket{method=\"POST\",route=~\".*steps.*\"}[30s])))",
+          "legendFormat": "{{variant}} ingest p50",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by(le, variant) (rate(http_request_duration_seconds_bucket{method=\"POST\",route=~\".*steps.*\"}[30s])))",
+          "legendFormat": "{{variant}} ingest p95",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prom"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.99, sum by(le, variant) (rate(http_request_duration_seconds_bucket{method=\"POST\",route=~\".*steps.*\"}[30s])))",
+          "legendFormat": "{{variant}} ingest p99",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "n/a",
+          "min": 0,
+          "max": 30
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)event.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#2563eb",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)modular.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0f766e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)micro.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#7c3aed",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)poll.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ff9830",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "polling"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Row 2: Scalability & Throughput",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 6,
+      "title": "Ingest Throughput (Offered Load Verification)",
+      "type": "timeseries",
+      "description": "Successful telemetry ingest requests/s. Should be equal across variants for fair comparison.",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
         "w": 8,
         "h": 8
       },
@@ -203,17 +413,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by(variant)(rate(notify_delivery_seconds_sum[1m])) / sum by(variant)(rate(notify_delivery_seconds_count[1m]))",
-          "legendFormat": "{{variant}} mean delivery latency (s)",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum by(variant)(rate(notify_timeouts_total[1m]))",
-          "legendFormat": "{{variant}} timeouts/s",
+          "expr": "sum by(variant)(rate(http_request_duration_seconds_count{method=\"POST\",route=~\".*steps.*\",status!~\"5..\"}[30s]))",
+          "legendFormat": "{{variant}} ingest req/s",
           "datasource": {
             "type": "prometheus",
             "uid": "prom"
@@ -222,7 +423,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "s",
+          "unit": "reqps",
           "color": {
             "mode": "palette-classic"
           },
@@ -254,7 +455,37 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#3274D9",
+                  "fixedColor": "#2563eb",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)modular.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0f766e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)micro.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#7c3aed",
                   "mode": "fixed"
                 }
               }
@@ -269,8 +500,24 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#FF9830",
+                  "fixedColor": "#ff9830",
                   "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "polling"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
                 }
               }
             ]
@@ -284,7 +531,7 @@
         },
         "legend": {
           "calcs": [
-            "lastNotNull",
+            "mean",
             "max"
           ],
           "displayMode": "table",
@@ -294,14 +541,159 @@
       }
     },
     {
-      "id": 5,
-      "title": "Simulated Clients (loadgen_clients)",
+      "id": 7,
+      "title": "Total HTTP Requests/s per Variant",
       "type": "timeseries",
-      "description": "Number of concurrent virtual clients active in each load stage",
+      "description": "All processed HTTP requests per second across services.",
       "gridPos": {
-        "x": 18,
-        "y": 5,
-        "w": 6,
+        "x": 8,
+        "y": 14,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(variant)(rate(http_request_duration_seconds_count{status!~\"5..\"}[30s]))",
+          "legendFormat": "{{variant}} total req/s",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)event.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#2563eb",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)modular.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0f766e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)micro.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#7c3aed",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)poll.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ff9830",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "polling"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Simulated Active Clients",
+      "type": "timeseries",
+      "description": "Number of concurrent virtual client workers per variant.",
+      "gridPos": {
+        "x": 16,
+        "y": 14,
+        "w": 8,
         "h": 8
       },
       "datasource": {
@@ -353,7 +745,37 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#3274D9",
+                  "fixedColor": "#2563eb",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)modular.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0f766e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)micro.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#7c3aed",
                   "mode": "fixed"
                 }
               }
@@ -368,8 +790,24 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#FF9830",
+                  "fixedColor": "#ff9830",
                   "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "polling"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
                 }
               }
             ]
@@ -383,389 +821,7 @@
         },
         "legend": {
           "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        }
-      }
-    },
-    {
-      "id": 6,
-      "title": "Row 2: Performance and Scalability",
-      "type": "row",
-      "gridPos": {
-        "x": 0,
-        "y": 13,
-        "w": 24,
-        "h": 1
-      },
-      "collapsed": false,
-      "panels": []
-    },
-    {
-      "id": 7,
-      "title": "Ingest Latency (p50, p95, p99)",
-      "type": "timeseries",
-      "description": "Telemetry step ingestion API latency (event: /telemetry/steps, polling: /steps/:userId)",
-      "gridPos": {
-        "x": 0,
-        "y": 14,
-        "w": 8,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prom"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "histogram_quantile(0.50, sum by(le) (rate(http_request_duration_seconds_bucket{variant=\"event\",method=\"POST\",route=\"/telemetry/steps\"}[30s])))",
-          "legendFormat": "event ingest p50",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by(le) (rate(http_request_duration_seconds_bucket{variant=\"event\",method=\"POST\",route=\"/telemetry/steps\"}[30s])))",
-          "legendFormat": "event ingest p95",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "C",
-          "expr": "histogram_quantile(0.99, sum by(le) (rate(http_request_duration_seconds_bucket{variant=\"event\",method=\"POST\",route=\"/telemetry/steps\"}[30s])))",
-          "legendFormat": "event ingest p99",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "D",
-          "expr": "histogram_quantile(0.50, sum by(le) (rate(http_request_duration_seconds_bucket{variant=\"polling\",method=\"POST\",route=\"/steps/:userId\"}[30s])))",
-          "legendFormat": "polling ingest p50",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "E",
-          "expr": "histogram_quantile(0.95, sum by(le) (rate(http_request_duration_seconds_bucket{variant=\"polling\",method=\"POST\",route=\"/steps/:userId\"}[30s])))",
-          "legendFormat": "polling ingest p95",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "F",
-          "expr": "histogram_quantile(0.99, sum by(le) (rate(http_request_duration_seconds_bucket{variant=\"polling\",method=\"POST\",route=\"/steps/:userId\"}[30s])))",
-          "legendFormat": "polling ingest p99",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)event.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#3274D9",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)poll.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FF9830",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        },
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        }
-      }
-    },
-    {
-      "id": 8,
-      "title": "Ingest throughput (same offered load by design)",
-      "type": "timeseries",
-      "description": "Successful step-ingest requests/s only (POST). Offered ingest load is identical for both variants by design \u2014 architecture must not change this curve.",
-      "gridPos": {
-        "x": 8,
-        "y": 14,
-        "w": 8,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prom"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(http_request_duration_seconds_count{variant=\"event\",method=\"POST\",route=\"/telemetry/steps\",status!~\"5..\"}[30s]))",
-          "legendFormat": "event ingest req/s",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum(rate(http_request_duration_seconds_count{variant=\"polling\",method=\"POST\",route=\"/steps/:userId\",status!~\"5..\"}[30s]))",
-          "legendFormat": "polling ingest req/s",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "reqps",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)event.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#3274D9",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)poll.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FF9830",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        },
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        }
-      }
-    },
-    {
-      "id": 23,
-      "title": "Total HTTP requests/s per variant (includes poll requests)",
-      "type": "timeseries",
-      "description": "All non-5xx HTTP requests. Polling's orange line includes the background poll traffic that event-driven does not pay for on the data plane (SSE is measured separately).",
-      "gridPos": {
-        "x": 16,
-        "y": 14,
-        "w": 8,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prom"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(http_request_duration_seconds_count{variant=\"event\",status!~\"5..\"}[30s]))",
-          "legendFormat": "event total req/s",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum(rate(http_request_duration_seconds_count{variant=\"polling\",status!~\"5..\"}[30s]))",
-          "legendFormat": "polling total req/s",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "C",
-          "expr": "sum(rate(http_request_duration_seconds_count{variant=\"polling\",route=\"/notifications/:userId/poll\",status!~\"5..\"}[30s]))",
-          "legendFormat": "polling of which poll req/s",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "reqps",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)event.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#3274D9",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)poll.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FF9830",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        },
-        "legend": {
-          "calcs": [
-            "lastNotNull",
+            "mean",
             "max"
           ],
           "displayMode": "table",
@@ -776,12 +832,25 @@
     },
     {
       "id": 9,
-      "title": "Error Rate % (5xx Share)",
-      "type": "timeseries",
-      "description": "Percentage of requests returning 5xx. `or vector(0)` keeps the series at 0% when there are no errors (no NaN gap).",
+      "title": "Row 3: Resource Efficiency and Cost",
+      "type": "row",
       "gridPos": {
         "x": 0,
         "y": 22,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 10,
+      "title": "Total CPU Cores Used per Variant",
+      "type": "timeseries",
+      "description": "Aggregated Node.js process CPU cores utilized (sum across all constituent service containers).",
+      "gridPos": {
+        "x": 0,
+        "y": 23,
         "w": 8,
         "h": 8
       },
@@ -792,17 +861,459 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum(rate(http_request_duration_seconds_count{variant=\"event\",status=~\"5..\"}[30s])) / sum(rate(http_request_duration_seconds_count{variant=\"event\"}[30s])) or vector(0)",
-          "legendFormat": "event error %",
+          "expr": "sum by(variant)(rate(process_cpu_seconds_total[30s]))",
+          "legendFormat": "{{variant}} CPU cores",
           "datasource": {
             "type": "prometheus",
             "uid": "prom"
           }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
         },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)event.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#2563eb",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)modular.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0f766e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)micro.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#7c3aed",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)poll.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ff9830",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "polling"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Total Memory RSS per Variant",
+      "type": "timeseries",
+      "description": "Total Resident Set Size memory across all containers of the variant.",
+      "gridPos": {
+        "x": 8,
+        "y": 23,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "targets": [
         {
-          "refId": "B",
-          "expr": "100 * sum(rate(http_request_duration_seconds_count{variant=\"polling\",status=~\"5..\"}[30s])) / sum(rate(http_request_duration_seconds_count{variant=\"polling\"}[30s])) or vector(0)",
-          "legendFormat": "polling error %",
+          "refId": "A",
+          "expr": "sum by(variant)(process_resident_memory_bytes)",
+          "legendFormat": "{{variant}} RSS memory",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)event.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#2563eb",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)modular.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0f766e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)micro.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#7c3aed",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)poll.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ff9830",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "polling"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "CPU-ms per Delivered Notification",
+      "type": "timeseries",
+      "description": "Process CPU time consumed per notification delivered.",
+      "gridPos": {
+        "x": 16,
+        "y": 23,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * sum by(variant)(rate(process_cpu_seconds_total[1m])) / sum by(variant)(rate(notify_delivered_total[1m])) or vector(0)",
+          "legendFormat": "{{variant}} CPU-ms/notif",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "n/a",
+          "min": 0,
+          "max": 60000
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)event.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#2563eb",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)modular.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0f766e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)micro.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#7c3aed",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)poll.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#ff9830",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "polling"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Row 4: Fault Isolation, Error Rate & Stability",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 14,
+      "title": "Server Error Rate % (5xx Share)",
+      "type": "timeseries",
+      "description": "Percentage of HTTP requests returning 5xx status codes.",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by(variant)(rate(http_request_duration_seconds_count{status=~\"5..\"}[30s])) / sum by(variant)(rate(http_request_duration_seconds_count[30s])) or vector(0)",
+          "legendFormat": "{{variant}} error %",
           "datasource": {
             "type": "prometheus",
             "uid": "prom"
@@ -847,7 +1358,37 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#3274D9",
+                  "fixedColor": "#2563eb",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)modular.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0f766e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)micro.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#7c3aed",
                   "mode": "fixed"
                 }
               }
@@ -862,8 +1403,24 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#FF9830",
+                  "fixedColor": "#ff9830",
                   "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "polling"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
                 }
               }
             ]
@@ -877,7 +1434,7 @@
         },
         "legend": {
           "calcs": [
-            "lastNotNull",
+            "mean",
             "max"
           ],
           "displayMode": "table",
@@ -887,13 +1444,13 @@
       }
     },
     {
-      "id": 10,
-      "title": "Latency Degradation % of Ingest p95 vs Baseline",
+      "id": 15,
+      "title": "Event-Loop Lag (p99)",
       "type": "timeseries",
-      "description": "Relative ingest-p95 growth vs each variant's own 10-client baseline. Set $base_event and $base_polling (ms) from that variant's measured 10-client p95 ingest \u2014 never share one baseline across variants. Red threshold line = +20%.",
+      "description": "Event loop lag exposing main thread blocking or heavy listener dispatch.",
       "gridPos": {
         "x": 8,
-        "y": 22,
+        "y": 32,
         "w": 8,
         "h": 8
       },
@@ -904,138 +1461,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * ((histogram_quantile(0.95, sum by(le) (rate(http_request_duration_seconds_bucket{variant=\"event\",method=\"POST\",route=\"/telemetry/steps\"}[30s])))) - ($base_event / 1000)) / ($base_event / 1000)",
-          "legendFormat": "event p95 degradation %",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "100 * ((histogram_quantile(0.95, sum by(le) (rate(http_request_duration_seconds_bucket{variant=\"polling\",method=\"POST\",route=\"/steps/:userId\"}[30s])))) - ($base_polling / 1000)) / ($base_polling / 1000)",
-          "legendFormat": "polling p95 degradation %",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "C",
-          "expr": "vector(20)",
-          "legendFormat": "20% threshold",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 20
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)event.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#3274D9",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)poll.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FF9830",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        },
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        }
-      }
-    },
-    {
-      "id": 11,
-      "title": "Event-Loop Lag p99",
-      "type": "timeseries",
-      "description": "Node.js event loop lag (p99) exposing SSE listener fan-out and main thread blocking",
-      "gridPos": {
-        "x": 16,
-        "y": 22,
-        "w": 8,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prom"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "max by(variant)(nodejs_eventloop_lag_p99_seconds{variant=\"event\"})",
-          "legendFormat": "event event-loop lag p99",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "max by(variant)(nodejs_eventloop_lag_p99_seconds{variant=\"polling\"})",
-          "legendFormat": "polling event-loop lag p99",
+          "expr": "max by(variant)(nodejs_eventloop_lag_p99_seconds)",
+          "legendFormat": "{{variant}} event-loop lag p99",
           "datasource": {
             "type": "prometheus",
             "uid": "prom"
@@ -1076,7 +1503,37 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#3274D9",
+                  "fixedColor": "#2563eb",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)modular.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0f766e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)micro.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#7c3aed",
                   "mode": "fixed"
                 }
               }
@@ -1091,8 +1548,24 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#FF9830",
+                  "fixedColor": "#ff9830",
                   "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "polling"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
                 }
               }
             ]
@@ -1106,344 +1579,7 @@
         },
         "legend": {
           "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        }
-      }
-    },
-    {
-      "id": 12,
-      "title": "Row 3: Resource Efficiency and Cost",
-      "type": "row",
-      "gridPos": {
-        "x": 0,
-        "y": 30,
-        "w": 24,
-        "h": 1
-      },
-      "collapsed": false,
-      "panels": []
-    },
-    {
-      "id": 13,
-      "title": "CPU Cores Used per App",
-      "type": "timeseries",
-      "description": "Node.js process CPU cores utilized (rate of process_cpu_seconds_total)",
-      "gridPos": {
-        "x": 0,
-        "y": 31,
-        "w": 8,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prom"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by(variant)(rate(process_cpu_seconds_total{job=\"event-app\"}[30s]))",
-          "legendFormat": "event CPU cores",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum by(variant)(rate(process_cpu_seconds_total{job=\"polling-app\"}[30s]))",
-          "legendFormat": "polling CPU cores",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)event.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#3274D9",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)poll.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FF9830",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        },
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        }
-      }
-    },
-    {
-      "id": 14,
-      "title": "Memory RSS per App",
-      "type": "timeseries",
-      "description": "Resident Set Size (RSS) memory consumption in bytes",
-      "gridPos": {
-        "x": 8,
-        "y": 31,
-        "w": 8,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prom"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by(variant)(process_resident_memory_bytes{job=\"event-app\"})",
-          "legendFormat": "event RSS memory",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum by(variant)(process_resident_memory_bytes{job=\"polling-app\"})",
-          "legendFormat": "polling RSS memory",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)event.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#3274D9",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)poll.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FF9830",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        },
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        }
-      }
-    },
-    {
-      "id": 15,
-      "title": "Throughput per CPU Core \u2014 per INGEST request (ingest req/s / core)",
-      "type": "timeseries",
-      "description": "Step-ingest throughput delivered per single CPU core. Counted on POST ingest routes only, not poll/health traffic.",
-      "gridPos": {
-        "x": 16,
-        "y": 31,
-        "w": 8,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prom"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(http_request_duration_seconds_count{variant=\"event\",method=\"POST\",route=\"/telemetry/steps\"}[30s])) / sum(rate(process_cpu_seconds_total{job=\"event-app\"}[30s]))",
-          "legendFormat": "event ingest req/s per core",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum(rate(http_request_duration_seconds_count{variant=\"polling\",method=\"POST\",route=\"/steps/:userId\"}[30s])) / sum(rate(process_cpu_seconds_total{job=\"polling-app\"}[30s]))",
-          "legendFormat": "polling ingest req/s per core",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ops",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)event.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#3274D9",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)poll.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FF9830",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        },
-        "legend": {
-          "calcs": [
-            "lastNotNull",
+            "mean",
             "max"
           ],
           "displayMode": "table",
@@ -1454,12 +1590,12 @@
     },
     {
       "id": 16,
-      "title": "CPU-ms per INGEST request (not per poll)",
+      "title": "Best-Effort Journey Failures",
       "type": "timeseries",
-      "description": "Process CPU time per successful step-ingest POST. Poll and health endpoints are excluded from the denominator.",
+      "description": "Background goal evaluation or notification delivery failures recorded under Error Policy P.",
       "gridPos": {
-        "x": 0,
-        "y": 39,
+        "x": 16,
+        "y": 32,
         "w": 8,
         "h": 8
       },
@@ -1470,17 +1606,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "1000 * sum(rate(process_cpu_seconds_total{job=\"event-app\"}[30s])) / sum(rate(http_request_duration_seconds_count{variant=\"event\",method=\"POST\",route=\"/telemetry/steps\"}[30s]))",
-          "legendFormat": "event CPU-ms per ingest",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "1000 * sum(rate(process_cpu_seconds_total{job=\"polling-app\"}[30s])) / sum(rate(http_request_duration_seconds_count{variant=\"polling\",method=\"POST\",route=\"/steps/:userId\"}[30s]))",
-          "legendFormat": "polling CPU-ms per ingest",
+          "expr": "sum by(variant)(rate(journey_failures_total[30s])) or vector(0)",
+          "legendFormat": "{{variant}} journey failures/s",
           "datasource": {
             "type": "prometheus",
             "uid": "prom"
@@ -1489,7 +1616,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ms",
+          "unit": "ops",
           "color": {
             "mode": "palette-classic"
           },
@@ -1521,7 +1648,37 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#3274D9",
+                  "fixedColor": "#2563eb",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)modular.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0f766e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)micro.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#7c3aed",
                   "mode": "fixed"
                 }
               }
@@ -1536,8 +1693,24 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#FF9830",
+                  "fixedColor": "#ff9830",
                   "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "polling"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
                 }
               }
             ]
@@ -1551,7 +1724,7 @@
         },
         "legend": {
           "calcs": [
-            "lastNotNull",
+            "mean",
             "max"
           ],
           "displayMode": "table",
@@ -1562,139 +1735,26 @@
     },
     {
       "id": 17,
-      "title": "DB Operations/s by Op (Reads vs Writes)",
-      "type": "timeseries",
-      "description": "Database read and write operation rates categorized by Mongoose operation",
+      "title": "Row 5: Observability & Inter-Service Telemetry",
+      "type": "row",
       "gridPos": {
-        "x": 8,
-        "y": 39,
-        "w": 8,
-        "h": 8
+        "x": 0,
+        "y": 40,
+        "w": 24,
+        "h": 1
       },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prom"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by(op)(rate(db_operations_total{variant=\"event\",op=~\"find|findOne|countDocuments|aggregate\"}[30s]))",
-          "legendFormat": "event read: {{op}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum by(op)(rate(db_operations_total{variant=\"event\",op=~\"save|findOneAndUpdate|updateOne|updateMany|deleteOne\"}[30s]))",
-          "legendFormat": "event write: {{op}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "C",
-          "expr": "sum by(op)(rate(db_operations_total{variant=\"polling\",op=~\"find|findOne|countDocuments|aggregate\"}[30s]))",
-          "legendFormat": "polling read: {{op}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "D",
-          "expr": "sum by(op)(rate(db_operations_total{variant=\"polling\",op=~\"save|findOneAndUpdate|updateOne|updateMany|deleteOne\"}[30s]))",
-          "legendFormat": "polling write: {{op}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ops",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)event.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#3274D9",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)poll.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FF9830",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        },
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        }
-      }
+      "collapsed": false,
+      "panels": []
     },
     {
       "id": 18,
-      "title": "DB Operations per Delivered Notification",
+      "title": "Inter-Service Hop Latency (Microservices Downstream Calls)",
       "type": "timeseries",
-      "description": "Database work needed to successfully deliver a single notification event",
+      "description": "Gateway-to-service and service-to-service HTTP call latency histogram.",
       "gridPos": {
-        "x": 16,
-        "y": 39,
-        "w": 8,
+        "x": 0,
+        "y": 41,
+        "w": 12,
         "h": 8
       },
       "datasource": {
@@ -1704,8 +1764,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(db_operations_total{variant=\"event\"}[1m])) / sum(rate(notify_delivered_total{variant=\"event\"}[1m]))",
-          "legendFormat": "event DB ops/notification",
+          "expr": "histogram_quantile(0.95, sum by(le) (rate(downstream_call_duration_seconds_bucket[30s])))",
+          "legendFormat": "micro downstream call p95",
           "datasource": {
             "type": "prometheus",
             "uid": "prom"
@@ -1713,8 +1773,8 @@
         },
         {
           "refId": "B",
-          "expr": "sum(rate(db_operations_total{variant=\"polling\"}[1m])) / sum(rate(notify_delivered_total{variant=\"polling\"}[1m]))",
-          "legendFormat": "polling DB ops/notification",
+          "expr": "histogram_quantile(0.50, sum by(le) (rate(downstream_call_duration_seconds_bucket[30s])))",
+          "legendFormat": "micro downstream call p50",
           "datasource": {
             "type": "prometheus",
             "uid": "prom"
@@ -1723,7 +1783,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ops",
+          "unit": "s",
           "color": {
             "mode": "palette-classic"
           },
@@ -1755,7 +1815,37 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#3274D9",
+                  "fixedColor": "#2563eb",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)modular.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0f766e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)micro.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#7c3aed",
                   "mode": "fixed"
                 }
               }
@@ -1770,7 +1860,7 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#FF9830",
+                  "fixedColor": "#ff9830",
                   "mode": "fixed"
                 }
               }
@@ -1785,7 +1875,7 @@
         },
         "legend": {
           "calcs": [
-            "lastNotNull",
+            "mean",
             "max"
           ],
           "displayMode": "table",
@@ -1796,259 +1886,12 @@
     },
     {
       "id": 19,
-      "title": "cAdvisor (Linux only, empty on Docker Desktop)",
+      "title": "Database Operations Throughput (Ops/sec)",
       "type": "timeseries",
-      "description": "Linux cgroups metrics via cAdvisor. Not available on Docker Desktop / WSL without cAdvisor \u2014 expect no data here; use process_cpu_seconds_total and process_resident_memory_bytes instead.",
-      "gridPos": {
-        "x": 0,
-        "y": 47,
-        "w": 24,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prom"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by(name)(rate(container_cpu_usage_seconds_total{name=~\".*event-app.*\"}[30s]))",
-          "legendFormat": "event container CPU",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum by(name)(rate(container_cpu_usage_seconds_total{name=~\".*polling-app.*\"}[30s]))",
-          "legendFormat": "polling container CPU",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "C",
-          "expr": "sum by(name)(container_memory_working_set_bytes{name=~\".*event-app.*\"})",
-          "legendFormat": "event container Memory",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "D",
-          "expr": "sum by(name)(container_memory_working_set_bytes{name=~\".*polling-app.*\"})",
-          "legendFormat": "polling container Memory",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)event.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#3274D9",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)poll.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FF9830",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        },
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        }
-      }
-    },
-    {
-      "id": 20,
-      "title": "Row 4: Mechanism Panels (Why Numbers Differ)",
-      "type": "row",
-      "gridPos": {
-        "x": 0,
-        "y": 55,
-        "w": 24,
-        "h": 1
-      },
-      "collapsed": false,
-      "panels": []
-    },
-    {
-      "id": 21,
-      "title": "Empty-poll share (%) \u2014 loadgen vs app cross-check",
-      "type": "timeseries",
-      "description": "Percent of polls that found no new notification. Two independent counters must agree: loadgen poll_empty_total/poll_requests_total and app poll_responses_total{has_new=\"false\"}/poll_responses_total. Historical bug: loadgen read `has_new` while the API returns `hasNew` (always false) and stopped polling on first hit \u2014 both fixed. Expected range with 5s poll: roughly 33\u201367% empty, not ~84%.",
-      "gridPos": {
-        "x": 0,
-        "y": 56,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prom"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "100 * sum(rate(poll_empty_total{variant=\"polling\"}[1m])) / sum(rate(poll_requests_total{variant=\"polling\"}[1m]))",
-          "legendFormat": "loadgen empty-poll %",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "100 * sum(rate(poll_responses_total{variant=\"polling\",has_new=\"false\"}[30s])) / sum(rate(poll_responses_total{variant=\"polling\"}[30s]))",
-          "legendFormat": "app empty-poll %",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)event.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#3274D9",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)poll.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FF9830",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        },
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        }
-      }
-    },
-    {
-      "id": 24,
-      "title": "Poll request intensity (req/s) & delivery rate",
-      "type": "timeseries",
-      "description": "Raw poll request rates (app + loadgen) and successful notification deliveries/s for context next to empty-poll %.",
+      "description": "Mongoose database operations rate (reads and writes) by variant.",
       "gridPos": {
         "x": 12,
-        "y": 56,
+        "y": 41,
         "w": 12,
         "h": 8
       },
@@ -2059,134 +1902,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_request_duration_seconds_count{variant=\"polling\",route=\"/notifications/:userId/poll\"}[30s]))",
-          "legendFormat": "app poll req/s",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "sum(rate(poll_requests_total{variant=\"polling\"}[1m]))",
-          "legendFormat": "loadgen poll req/s",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "C",
-          "expr": "sum(rate(notify_delivered_total{variant=\"polling\"}[1m]))",
-          "legendFormat": "polling deliveries/s",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "reqps",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)event.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#3274D9",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*(?i)poll.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "#FF9830",
-                  "mode": "fixed"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        },
-        "legend": {
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        }
-      }
-    },
-    {
-      "id": 22,
-      "title": "Event Mechanism: Events Published & SSE Listeners",
-      "type": "timeseries",
-      "description": "EventBus publishing throughput and active open Server-Sent Event listener count",
-      "gridPos": {
-        "x": 0,
-        "y": 64,
-        "w": 24,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prom"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by(event)(rate(events_published_total{variant=\"event\"}[30s]))",
-          "legendFormat": "event published: {{event}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prom"
-          }
-        },
-        {
-          "refId": "B",
-          "expr": "max(notification_listeners{variant=\"event\"})",
-          "legendFormat": "event notification_listeners (SSE clients)",
+          "expr": "sum by(variant)(rate(db_operations_total[30s]))",
+          "legendFormat": "{{variant}} DB ops/s",
           "datasource": {
             "type": "prometheus",
             "uid": "prom"
@@ -2227,7 +1944,37 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#3274D9",
+                  "fixedColor": "#2563eb",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)modular.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#0f766e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*(?i)micro.*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#7c3aed",
                   "mode": "fixed"
                 }
               }
@@ -2242,8 +1989,24 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "#FF9830",
+                  "fixedColor": "#ff9830",
                   "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "polling"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
                 }
               }
             ]
@@ -2257,13 +2020,188 @@
         },
         "legend": {
           "calcs": [
-            "lastNotNull",
+            "mean",
             "max"
           ],
           "displayMode": "table",
           "placement": "bottom",
           "showLegend": true
         }
+      }
+    },
+    {
+      "id": 20,
+      "title": "Row 6: Exact Results (Same as CSV)",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 49,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 21,
+      "title": "Delivery p95 (s) \u2014 exact CSV values",
+      "type": "table",
+      "description": "Raw CSV cell delivery_p95_s exported by csv_exporter.js \u2014 identical to benchmark/results/*-levels.csv.",
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "csv_result{metric=\"delivery_p95_s\"}",
+          "legendFormat": "{{variant}} {{run}} @{{users}}u",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prom"
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "polling"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 22,
+      "title": "Delivery Timeouts \u2014 exact CSV values",
+      "type": "table",
+      "description": "Raw CSV cell delivery_timeouts exported by csv_exporter.js \u2014 identical to benchmark/results/*-levels.csv.",
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "csv_result{metric=\"delivery_timeouts\"}",
+          "legendFormat": "{{variant}} {{run}} @{{users}}u",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prom"
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "polling"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 23,
+      "title": "Ingest p95 (s) \u2014 exact CSV values",
+      "type": "table",
+      "description": "Raw ingest_p95_s cell from benchmark/results/*-levels.csv \u2014 identical to the CSV.",
+      "gridPos": {
+        "x": 12,
+        "y": 50,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "csv_result{metric=\"ingest_p95_s\"}",
+          "legendFormat": "{{variant}} @{{users}}u",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prom"
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "polling"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": true
+                }
+              }
+            ]
+          }
+        ]
       }
     }
   ],
@@ -2273,19 +2211,79 @@
     "ECS351",
     "architecture-comparison",
     "event-driven",
-    "polling"
+    "modular-monolith",
+    "microservices"
   ],
   "templating": {
     "list": [
+      {
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "description": "Select variant to isolate",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Variant",
+        "name": "variant",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "event",
+            "value": "event"
+          },
+          {
+            "selected": false,
+            "text": "modular",
+            "value": "modular"
+          },
+          {
+            "selected": false,
+            "text": "micro",
+            "value": "micro"
+          }
+        ],
+        "query": "event,modular,micro",
+        "queryValue": "",
+        "skipUrlSync": false,
+        "type": "custom"
+      },
+      {
+        "current": {
+          "selected": false,
+          "text": "run1",
+          "value": "run1"
+        },
+        "description": "Run Label ID",
+        "hide": 0,
+        "label": "Run Label",
+        "name": "run",
+        "options": [
+          {
+            "selected": true,
+            "text": "run1",
+            "value": "run1"
+          }
+        ],
+        "query": "run1",
+        "skipUrlSync": false,
+        "type": "textbox"
+      },
       {
         "current": {
           "selected": false,
           "text": "5",
           "value": "5"
         },
-        "description": "Baseline ingest p95 latency (ms) for Event-Driven at minimal load. Set from each variant's own 10-client p95 ingest value (Ingest Latency panel \u2192 event ingest p95 at 10 users). Do not guess.",
+        "description": "Baseline ingest p95 (ms) for Event-Driven at 10 users",
         "hide": 0,
-        "label": "Baseline Event p95 (ms)",
+        "label": "Base Event p95 (ms)",
         "name": "base_event",
         "options": [
           {
@@ -2304,10 +2302,10 @@
           "text": "5",
           "value": "5"
         },
-        "description": "Baseline ingest p95 latency (ms) for Polling at minimal load. Set from each variant's own 10-client p95 ingest value (Ingest Latency panel \u2192 polling ingest p95 at 10 users). Do not guess.",
+        "description": "Baseline ingest p95 (ms) for Modular Monolith at 10 users",
         "hide": 0,
-        "label": "Baseline Polling p95 (ms)",
-        "name": "base_polling",
+        "label": "Base Modular p95 (ms)",
+        "name": "base_modular",
         "options": [
           {
             "selected": true,
@@ -2316,6 +2314,27 @@
           }
         ],
         "query": "5",
+        "skipUrlSync": false,
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "selected": false,
+          "text": "8",
+          "value": "8"
+        },
+        "description": "Baseline ingest p95 (ms) for Microservices at 10 users",
+        "hide": 0,
+        "label": "Base Micro p95 (ms)",
+        "name": "base_micro",
+        "options": [
+          {
+            "selected": true,
+            "text": "8",
+            "value": "8"
+          }
+        ],
+        "query": "8",
         "skipUrlSync": false,
         "type": "textbox"
       }
@@ -2335,7 +2354,7 @@
     ]
   },
   "timezone": "browser",
-  "title": "ECS351: Event-Driven vs Polling Architectural Comparison",
-  "uid": "event-vs-polling",
-  "version": 1
+  "title": "PulseFlow: Three-Variant Architectural Benchmark",
+  "uid": "pulseflow-three-variants",
+  "version": 2
 }

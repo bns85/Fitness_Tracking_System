@@ -1,0 +1,31 @@
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e1 RUN_LABEL=micro_run2
+Variants      : micro
+Stages        : 10 → 50 → 100 → 200 users
+HOLD_S/WARMUP : 120/20s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run2-levels.csv
+================================================
+[STAGE] Started users=10 (micro) workers/variant=10 gen=1 burst=false
+[WARMUP] 10 users for 20s...
+[HOLD] 10 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run2-levels.csv
+[STAGE SUMMARY] 10u [micro] delivered=79 timeouts=0 p50=0.052s p95=0.369s
+[STAGE] Started users=50 (micro) workers/variant=50 gen=2 burst=false
+[WARMUP] 50 users for 20s...
+[HOLD] 50 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run2-levels.csv
+[STAGE SUMMARY] 50u [micro] delivered=394 timeouts=0 p50=0.208s p95=0.979s
+[STAGE] Started users=100 (micro) workers/variant=100 gen=3 burst=false
+[WARMUP] 100 users for 20s...
+[HOLD] 100 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run2-levels.csv
+[STAGE SUMMARY] 100u [micro] delivered=228 timeouts=380 p50=6.098s p95=7.784s
+[STAGE] Started users=200 (micro) workers/variant=200 gen=4 burst=false
+[WARMUP] 200 users for 20s...
+[HOLD] 200 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run2-levels.csv
+[STAGE SUMMARY] 200u [micro] delivered=0 timeouts=1218 p50=s p95=s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run2-levels.csv

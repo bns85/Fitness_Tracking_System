@@ -1,0 +1,6 @@
+NAME                   IMAGE                               COMMAND                  SERVICE       CREATED      STATUS                    PORTS
+benchmark-grafana      grafana/grafana:11.2.0              "/run.sh"                grafana       4 days ago   Up 51 minutes             0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+benchmark-prometheus   prom/prometheus:v2.54.1             "/bin/prometheus --c…"   prometheus    4 days ago   Up 51 minutes             0.0.0.0:9090->9090/tcp, [::]:9090->9090/tcp
+event-app              fitness_tracking_system-event-app   "docker-entrypoint.s…"   event-app     3 days ago   Up 6 seconds (healthy)    0.0.0.0:5001->5001/tcp, [::]:5001->5001/tcp
+mongo-event            mongo:7                             "docker-entrypoint.s…"   mongo-event   3 days ago   Up 12 seconds (healthy)   127.0.0.1:27019->27017/tcp
+redis-event            redis:7-alpine                      "docker-entrypoint.s…"   redis-event   3 days ago   Up 12 seconds (healthy)   6379/tcp

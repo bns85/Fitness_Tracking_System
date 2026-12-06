@@ -1,0 +1,184 @@
+==========================================================
+ E3 Fault Isolation — variants: event modular micro
+==========================================================
+
+########## VARIANT: event (:5001) ##########
+--- Rebuilding event-app (fault-injection support) ---
+ Image fitness_tracking_system-event-app Building 
+ Image fitness_tracking_system-event-app Built 
+time="2026-12-05T22:18:25+05:30" level=warning msg="Found orphan containers (polling-app, mongo-polling, redis-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container event-app Recreate 
+ Container event-app Recreated 
+ Container mongo-event Starting 
+ Container redis-event Starting 
+ Container redis-event Started 
+ Container mongo-event Started 
+ Container mongo-event Waiting 
+ Container redis-event Waiting 
+ Container redis-event Healthy 
+ Container mongo-event Healthy 
+ Container event-app Starting 
+ Container event-app Started 
+ Container mongo-event Waiting 
+ Container event-app Waiting 
+ Container redis-event Waiting 
+ Container mongo-event Healthy 
+ Container redis-event Healthy 
+ Container event-app Healthy 
+--- Baseline journeys ---
+  ingest=OK(200) dashboard=OK(200) goal_save=OK(200) notification_write=FAIL(500)
+--- Fault A: notification path fails ---
+  recreate event-app with FAULT_NOTIFICATIONS=1
+time="2026-12-05T22:20:13+05:30" level=warning msg="Found orphan containers (polling-app, mongo-polling, redis-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container redis-event Running 
+ Container mongo-event Running 
+ Container event-app Recreate 
+ Container event-app Recreated 
+ Container redis-event Waiting 
+ Container mongo-event Waiting 
+ Container mongo-event Healthy 
+ Container redis-event Healthy 
+ Container event-app Starting 
+ Container event-app Started 
+  during fault: ingest=OK(200) dashboard=OK(200) goal_save=OK(200) notification_write=FAIL(500)
+--- Fault A loadgen (100 users, 60s hold) ---
+[STAGE SUMMARY] 100u [event] delivered=399 timeouts=0 p50=0.044s p95=0.112s
+time="2026-12-05T22:21:49+05:30" level=warning msg="Found orphan containers (polling-app, mongo-polling, redis-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container mongo-event Running 
+ Container redis-event Running 
+ Container event-app Recreate 
+ Container event-app Recreated 
+ Container mongo-event Waiting 
+ Container redis-event Waiting 
+ Container redis-event Healthy 
+ Container mongo-event Healthy 
+ Container event-app Starting 
+ Container event-app Started 
+  recovery after Fault A: TIMEOUTs
+--- Fault B: kill app container ---
+  during fault: ingest=FAIL(000000) dashboard=FAIL(000000) goal_save=FAIL(000000) notification_write=FAIL(000000)
+--- Fault B loadgen (100 users, 60s hold) ---
+[STAGE SUMMARY] 100u [event] delivered=0 timeouts=356 p50=s p95=s
+  recovery after Fault B: TIMEOUTs
+
+########## VARIANT: modular (:5011) ##########
+time="2026-12-05T22:26:37+05:30" level=warning msg="Found orphan containers (polling-app, mongo-polling, redis-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container mongo-modular Starting 
+ Container redis-modular Starting 
+ Container redis-modular Started 
+ Container mongo-modular Started 
+ Container mongo-modular Waiting 
+ Container redis-modular Waiting 
+ Container redis-modular Healthy 
+ Container mongo-modular Healthy 
+ Container modular-app Starting 
+ Container modular-app Started 
+ Container redis-modular Waiting 
+ Container modular-app Waiting 
+ Container mongo-modular Waiting 
+ Container mongo-modular Healthy 
+ Container redis-modular Healthy 
+ Container modular-app Healthy 
+--- Baseline journeys ---
+  ingest=OK(200) dashboard=OK(200) goal_save=OK(200) notification_write=FAIL(500)
+--- Fault A: notification path fails ---
+  recreate modular-app with FAULT_NOTIFICATIONS=1
+time="2026-12-05T22:28:13+05:30" level=warning msg="Found orphan containers (polling-app, mongo-polling, redis-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container redis-modular Running 
+ Container mongo-modular Running 
+ Container modular-app Recreate 
+ Container modular-app Recreated 
+ Container mongo-modular Waiting 
+ Container redis-modular Waiting 
+ Container redis-modular Healthy 
+ Container mongo-modular Healthy 
+ Container modular-app Starting 
+ Container modular-app Started 
+  during fault: ingest=OK(200) dashboard=OK(200) goal_save=OK(200) notification_write=FAIL(500)
+--- Fault A loadgen (100 users, 60s hold) ---
+[STAGE SUMMARY] 100u [modular] delivered=404 timeouts=0 p50=0.046s p95=0.126s
+time="2026-12-05T22:29:46+05:30" level=warning msg="Found orphan containers (polling-app, mongo-polling, redis-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container mongo-modular Running 
+ Container redis-modular Running 
+ Container modular-app Recreate 
+ Container modular-app Recreated 
+ Container mongo-modular Waiting 
+ Container redis-modular Waiting 
+ Container redis-modular Healthy 
+ Container mongo-modular Healthy 
+ Container modular-app Starting 
+ Container modular-app Started 
+  recovery after Fault A: TIMEOUTs
+--- Fault B: kill app container ---
+  during fault: ingest=FAIL(000000) dashboard=FAIL(000000) goal_save=FAIL(000000) notification_write=FAIL(000000)
+--- Fault B loadgen (100 users, 60s hold) ---
+[STAGE SUMMARY] 100u [modular] delivered=0 timeouts=354 p50=s p95=s
+  recovery after Fault B: TIMEOUTs
+
+########## VARIANT: micro (:5021) ##########
+time="2026-12-05T22:34:29+05:30" level=warning msg="Found orphan containers (polling-app, mongo-polling, redis-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container mongo-micro Starting 
+ Container redis-micro Starting 
+ Container redis-micro Started 
+ Container mongo-micro Started 
+ Container redis-micro Waiting 
+ Container mongo-micro Waiting 
+ Container mongo-micro Waiting 
+ Container redis-micro Waiting 
+ Container mongo-micro Waiting 
+ Container redis-micro Waiting 
+ Container mongo-micro Waiting 
+ Container redis-micro Healthy 
+ Container redis-micro Healthy 
+ Container redis-micro Healthy 
+ Container mongo-micro Healthy 
+ Container goal-service Starting 
+ Container mongo-micro Healthy 
+ Container notification-service Starting 
+ Container mongo-micro Healthy 
+ Container workout-service Starting 
+ Container mongo-micro Healthy 
+ Container telemetry-service Starting 
+ Container goal-service Started 
+ Container telemetry-service Started 
+ Container notification-service Started 
+ Container workout-service Started 
+ Container telemetry-service Waiting 
+ Container goal-service Waiting 
+ Container notification-service Waiting 
+ Container workout-service Waiting 
+ Container goal-service Healthy 
+ Container telemetry-service Healthy 
+ Container notification-service Healthy 
+ Container workout-service Healthy 
+ Container gateway Starting 
+ Container gateway Started 
+ Container gateway Waiting 
+ Container redis-micro Waiting 
+ Container workout-service Waiting 
+ Container notification-service Waiting 
+ Container telemetry-service Waiting 
+ Container mongo-micro Waiting 
+ Container goal-service Waiting 
+ Container notification-service Healthy 
+ Container telemetry-service Healthy 
+ Container redis-micro Healthy 
+ Container goal-service Healthy 
+ Container workout-service Healthy 
+ Container mongo-micro Healthy 
+ Container gateway Healthy 
+--- Baseline journeys ---
+  ingest=OK(200) dashboard=OK(200) goal_save=OK(200) notification_write=FAIL(500)
+--- Fault A: notification path fails ---
+  stop notification-service
+  during fault: ingest=FAIL(000000) dashboard=OK(200) goal_save=OK(200) notification_write=FAIL(502)
+--- Fault A loadgen (100 users, 60s hold) ---
+[STAGE SUMMARY] 100u [micro] delivered=0 timeouts=280 p50=s p95=s
+  recovery after Fault A: TIMEOUTs
+--- Fault B: kill app container ---
+  during fault: ingest=OK(200) dashboard=FAIL(500) goal_save=FAIL(000000) notification_write=FAIL(500)
+--- Fault B loadgen (100 users, 60s hold) ---
+[STAGE SUMMARY] 100u [micro] delivered=0 timeouts=271 p50=s p95=s
+  recovery after Fault B: TIMEOUTs
+
+E3 complete. CSVs: benchmark/results/e3_fault-*.csv (if loadgen wrote them)

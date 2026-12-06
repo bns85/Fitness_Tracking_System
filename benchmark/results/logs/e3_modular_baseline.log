@@ -1,0 +1,16 @@
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e3_fault RUN_LABEL=modular_baseline
+Variants      : modular
+Stages        : 100 users
+HOLD_S/WARMUP : 60/10s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e3_fault-modular_baseline-levels.csv
+================================================
+[STAGE] Started users=100 (modular) workers/variant=100 gen=1 burst=false
+[WARMUP] 100 users for 10s...
+[HOLD] 100 users for 60s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e3_fault-modular_baseline-levels.csv
+[STAGE SUMMARY] 100u [modular] delivered=398 timeouts=0 p50=0.049s p95=0.161s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e3_fault-modular_baseline-levels.csv

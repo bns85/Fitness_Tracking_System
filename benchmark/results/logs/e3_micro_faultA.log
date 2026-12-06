@@ -1,0 +1,16 @@
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e3_fault RUN_LABEL=micro_faultA
+Variants      : micro
+Stages        : 50 users
+HOLD_S/WARMUP : 45/10s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e3_fault-micro_faultA-levels.csv
+================================================
+[STAGE] Started users=50 (micro) workers/variant=50 gen=1 burst=false
+[WARMUP] 50 users for 10s...
+[HOLD] 50 users for 45s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e3_fault-micro_faultA-levels.csv
+[STAGE SUMMARY] 50u [micro] delivered=0 timeouts=93 p50=s p95=s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e3_fault-micro_faultA-levels.csv

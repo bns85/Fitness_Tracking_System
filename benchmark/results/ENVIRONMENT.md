@@ -1,6 +1,6 @@
 # Benchmark Environment — Three-Variant Architectural Evaluation
 
-Updated: 2026-11-26 (for Phase 3 benchmark trials).
+Updated: 2026-12-05 (clean E1 re-run; one variant at a time).
 
 ---
 
@@ -24,13 +24,13 @@ Updated: 2026-11-26 (for Phase 3 benchmark trials).
 | Parameter | Event-Driven (`event`) | Modular Monolith (`modular`) | Microservices (`micro`) | Source |
 |---|---|---|---|---|
 | **Total App CPU Limit** | **1.0 CPU** (`NanoCPUs=1e9`) | **1.0 CPU** (`NanoCPUs=1e9`) | **1.0 Total CPU** split across services: <br>• Gateway: 0.10<br>• Telemetry: 0.25<br>• Goal: 0.35<br>• Notification: 0.20<br>• Workout: 0.10 | `docker-compose.yml` |
-| **Memory Limit** | 512 MB | 512 MB | 512 MB per container | Compose manifests |
+| **Memory Limit** | 512 MB | 512 MB | 512 MB per service, **256 MB** for the gateway | Compose manifests |
 | **`GOAL_CPU_MS`** | **10 ms** | **10 ms** | **10 ms** | `burnCpu(10)` in goal logic |
 | **`CACHE_TTL`** | **300 s** | **300 s** | **300 s** | Compose env |
 | **`QUIET`** | **1** | **1** | **1** | Suppress per-event console logs |
 | **Datastores** | `mongo-event`, `redis-event` | `mongo-modular`, `redis-modular` | `mongo-micro`, `redis-micro` | Dedicated containers |
 | **Database Engine** | `mongo:7`, `redis:7-alpine` | `mongo:7`, `redis:7-alpine` | `mongo:7`, `redis:7-alpine` | Identical images |
-| **Worker Cap** | 20 concurrent | 20 concurrent | 20 concurrent | `WORKER_CAP` in `loadgen.js` |
+| **Worker Cap** | 1000 concurrent | 1000 concurrent | 1000 concurrent | `WORKER_CAP` in `loadgen.js` (default 1000) |
 
 ---
 
@@ -47,7 +47,8 @@ Updated: 2026-11-26 (for Phase 3 benchmark trials).
 | | `workout-service` | — | `5025` | Express + Mongoose (`fitness_workouts`) |
 | **Monitoring** | Prometheus | `9090` | `9090` | 5s scrape, labels: `variant`, `service` |
 | | Grafana | `3000` | `3000` | Anonymous admin dashboard |
-| | Loadgen Exporter | `9100` | `9100` | Exact CSV metrics exporter |
+| | Loadgen metrics | `9100` | `9100` | Live loadgen histograms/counters |
+| | CSV results exporter | `9101` | `9101` | `csv_result` gauges exported from `benchmark/results/*-levels.csv` |
 
 ---
 
@@ -55,11 +56,14 @@ Updated: 2026-11-26 (for Phase 3 benchmark trials).
 
 | Step | Clients per Variant | Hold Duration | Warmup Duration | Think Time Range |
 |---|---|---|---|---|
-| 1 | 10 | 120 s | 20 s | 0.5 s – 2.0 s |
-| 2 | 50 | 120 s | 20 s | 0.5 s – 2.0 s |
-| 3 | 100 | 120 s | 20 s | 0.5 s – 2.0 s |
-| 4 | 200 | 120 s | 20 s | 0.5 s – 2.0 s |
+| 1 | 10 | 120 s | 20 s | 1 s – 6 s |
+| 2 | 50 | 120 s | 20 s | 1 s – 6 s |
+| 3 | 100 | 120 s | 20 s | 1 s – 6 s |
+| 4 | 200 | 120 s | 20 s | 1 s – 6 s |
 
+- **Goal per cycle:** 500 steps, target 500 (fresh user + fresh goal each cycle).
+- **Cycle length:** 15 s; per-event delivery timeout 8 s.
 - **Repetitions:** 3 independent trials per load level (`run1`, `run2`, `run3`).
+- **Isolation:** One variant at a time — all other variant stacks (and the legacy polling stack) are stopped during a variant's runs; only that variant plus Prometheus/Grafana is up (see `benchmark/results/logs/e1_<variant>_compose_ps.txt`).
 - **Statistical Aggregation:** **MEDIAN** (per professor's guidelines), never arithmetic averages of percentiles.
 - **Datastore Gate:** Databases and Redis caches reset before every individual trial.

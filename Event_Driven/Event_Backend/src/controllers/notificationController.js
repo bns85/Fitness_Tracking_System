@@ -12,6 +12,11 @@ try {
 // ============================================================
 const createNotification = async (req, res) => {
   try {
+    // E3 Fault injection: honour FAULT_NOTIFICATIONS=1
+    if (require("../config").faultNotifications) {
+      throw new Error("Simulated fault: FAULT_NOTIFICATIONS=1 triggered");
+    }
+
     const { userId, type, title, message } = req.body;
 
     const notification = await Notification.create({

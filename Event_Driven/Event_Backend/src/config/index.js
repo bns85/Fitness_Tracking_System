@@ -8,4 +8,5 @@ module.exports = {
     port: parseInt(process.env.REDIS_PORT) || 6379,
   },
   cacheTTL: parseInt(process.env.CACHE_TTL) || 300,
+  faultNotifications: process.env.FAULT_NOTIFICATIONS === "1",
 };

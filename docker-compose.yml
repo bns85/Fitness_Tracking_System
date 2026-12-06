@@ -56,6 +56,7 @@ services:
       GOAL_CPU_MS: "10"
       VARIANT: "event"
       SERVICE_NAME: "app"
+      FAULT_NOTIFICATIONS: "${FAULT_NOTIFICATIONS:-0}"
     ports:
       - "5001:5001"
     volumes:
@@ -124,7 +125,7 @@ services:
       VARIANT: "modular"
       SERVICE_NAME: "app"
       GOAL_CPU_MS: "10"
-      FAULT_NOTIFICATIONS: "0"
+      FAULT_NOTIFICATIONS: "${FAULT_NOTIFICATIONS:-0}"
     ports:
       - "5011:5011"
     volumes:

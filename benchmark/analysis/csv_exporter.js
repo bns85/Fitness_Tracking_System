@@ -14,7 +14,7 @@
  * Rules:
  *   - only files named *-levels.csv directly under benchmark/results/
  *   - any path containing "_invalid" is skipped
- *   - only rows with loadgen_version = v2-openloop are used (old runs are wrong)
+ *   - only rows with loadgen_version = v3-three-variant (or legacy v2-openloop) are used
  *   - non-numeric cells (empty, text) are skipped
  *
  * No dependencies. Start:  node benchmark/analysis/csv_exporter.js
@@ -26,7 +26,7 @@ const path = require("path");
 
 const PORT = parseInt(process.env.PORT || "9101", 10);
 const RESULTS_DIR = process.env.RESULTS_DIR || path.join(__dirname, "..", "results");
-const REQUIRED_VERSION = "v2-openloop";
+const REQUIRED_VERSIONS = new Set(["v2-openloop", "v3-three-variant"]);
 
 function escapeLabelValue(v) {
   return String(v)
@@ -77,7 +77,7 @@ function buildMetrics() {
       continue;
     }
     for (const row of rows) {
-      if (row.loadgen_version !== REQUIRED_VERSION) continue; // old runs must never appear
+      if (!REQUIRED_VERSIONS.has(row.loadgen_version)) continue; // unknown/old versions must never appear
       const run = row.run_label || "";
       const exp = row.exp || "";
       const variant = row.variant || "";

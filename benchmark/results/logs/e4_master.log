@@ -1,0 +1,156 @@
+==========================================================
+ E4 Durability — 20 kill-after-200 trials per variant
+ Variants: event modular micro
+==========================================================
+--- Starting ONLY variant: event ---
+time="2026-12-05T21:47:54+05:30" level=warning msg="Found orphan containers (polling-app, mongo-polling, redis-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container redis-event Starting 
+ Container mongo-event Starting 
+ Container mongo-event Started 
+ Container redis-event Started 
+ Container mongo-event Waiting 
+ Container redis-event Waiting 
+ Container redis-event Healthy 
+ Container mongo-event Healthy 
+ Container event-app Starting 
+ Container event-app Started 
+ Container mongo-event Waiting 
+ Container event-app Waiting 
+ Container redis-event Waiting 
+ Container redis-event Healthy 
+ Container mongo-event Healthy 
+ Container event-app Healthy 
+  trial 01/20  http=200 acked=1 saved=1 recover=3.3s
+  trial 02/20  http=200 acked=1 saved=1 recover=2.2s
+  trial 03/20  http=200 acked=1 saved=1 recover=2.8s
+  trial 04/20  http=200 acked=1 saved=1 recover=3.7s
+  trial 05/20  http=200 acked=1 saved=1 recover=2.4s
+  trial 06/20  http=200 acked=1 saved=1 recover=3.5s
+  trial 07/20  http=200 acked=1 saved=1 recover=2.6s
+  trial 08/20  http=200 acked=1 saved=1 recover=2.3s
+  trial 09/20  http=200 acked=1 saved=1 recover=3.8s
+  trial 10/20  http=200 acked=1 saved=1 recover=2.3s
+  trial 11/20  http=200 acked=1 saved=1 recover=3.8s
+  trial 12/20  http=200 acked=1 saved=1 recover=2.3s
+  trial 13/20  http=200 acked=1 saved=1 recover=4.1s
+  trial 14/20  http=200 acked=1 saved=1 recover=3.7s
+  trial 15/20  http=200 acked=1 saved=1 recover=2.0s
+  trial 16/20  http=200 acked=1 saved=1 recover=3.5s
+  trial 17/20  http=200 acked=1 saved=1 recover=3.5s
+  trial 18/20  http=200 acked=1 saved=1 recover=3.7s
+  trial 19/20  http=200 acked=1 saved=1 recover=4.0s
+  trial 20/20  http=200 acked=1 saved=1 recover=4.3s
+>>> E4 event: acked=20 saved=20 lost=0 <<<
+--- Starting ONLY variant: modular ---
+time="2026-12-05T21:50:25+05:30" level=warning msg="Found orphan containers (polling-app, mongo-polling, redis-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container redis-modular Starting 
+ Container mongo-modular Starting 
+ Container redis-modular Started 
+ Container mongo-modular Started 
+ Container mongo-modular Waiting 
+ Container redis-modular Waiting 
+ Container redis-modular Healthy 
+ Container mongo-modular Healthy 
+ Container modular-app Starting 
+ Container modular-app Started 
+ Container modular-app Waiting 
+ Container mongo-modular Waiting 
+ Container redis-modular Waiting 
+ Container mongo-modular Healthy 
+ Container redis-modular Healthy 
+ Container modular-app Healthy 
+  trial 01/20  http=200 acked=1 saved=1 recover=3.8s
+  trial 02/20  http=200 acked=1 saved=1 recover=3.5s
+  trial 03/20  http=200 acked=1 saved=1 recover=2.4s
+  trial 04/20  http=200 acked=1 saved=1 recover=4.0s
+  trial 05/20  http=200 acked=1 saved=1 recover=2.5s
+  trial 06/20  http=200 acked=1 saved=1 recover=3.6s
+  trial 07/20  http=200 acked=1 saved=1 recover=3.7s
+  trial 08/20  http=200 acked=1 saved=1 recover=2.1s
+  trial 09/20  http=200 acked=1 saved=1 recover=2.7s
+  trial 10/20  http=200 acked=1 saved=1 recover=2.2s
+  trial 11/20  http=200 acked=1 saved=1 recover=3.7s
+  trial 12/20  http=200 acked=1 saved=1 recover=2.3s
+  trial 13/20  http=200 acked=1 saved=1 recover=2.5s
+  trial 14/20  http=200 acked=1 saved=1 recover=3.8s
+  trial 15/20  http=200 acked=1 saved=1 recover=3.8s
+  trial 16/20  http=200 acked=1 saved=1 recover=2.3s
+  trial 17/20  http=200 acked=1 saved=1 recover=2.4s
+  trial 18/20  http=200 acked=1 saved=1 recover=2.4s
+  trial 19/20  http=200 acked=1 saved=1 recover=3.8s
+  trial 20/20  http=200 acked=1 saved=1 recover=3.7s
+>>> E4 modular: acked=20 saved=20 lost=0 <<<
+--- Starting ONLY variant: micro ---
+time="2026-12-05T21:52:53+05:30" level=warning msg="Found orphan containers (polling-app, mongo-polling, redis-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container mongo-micro Starting 
+ Container redis-micro Starting 
+ Container redis-micro Started 
+ Container mongo-micro Started 
+ Container mongo-micro Waiting 
+ Container redis-micro Waiting 
+ Container mongo-micro Waiting 
+ Container redis-micro Waiting 
+ Container mongo-micro Waiting 
+ Container redis-micro Waiting 
+ Container mongo-micro Waiting 
+ Container redis-micro Healthy 
+ Container redis-micro Healthy 
+ Container redis-micro Healthy 
+ Container mongo-micro Healthy 
+ Container notification-service Starting 
+ Container mongo-micro Healthy 
+ Container goal-service Starting 
+ Container mongo-micro Healthy 
+ Container telemetry-service Starting 
+ Container mongo-micro Healthy 
+ Container workout-service Starting 
+ Container goal-service Started 
+ Container telemetry-service Started 
+ Container notification-service Started 
+ Container workout-service Started 
+ Container notification-service Waiting 
+ Container workout-service Waiting 
+ Container telemetry-service Waiting 
+ Container goal-service Waiting 
+ Container goal-service Healthy 
+ Container notification-service Healthy 
+ Container telemetry-service Healthy 
+ Container workout-service Healthy 
+ Container gateway Starting 
+ Container gateway Started 
+ Container redis-micro Waiting 
+ Container workout-service Waiting 
+ Container gateway Waiting 
+ Container mongo-micro Waiting 
+ Container goal-service Waiting 
+ Container notification-service Waiting 
+ Container telemetry-service Waiting 
+ Container goal-service Healthy 
+ Container notification-service Healthy 
+ Container telemetry-service Healthy 
+ Container mongo-micro Healthy 
+ Container redis-micro Healthy 
+ Container workout-service Healthy 
+ Container gateway Healthy 
+  trial 01/20  http=200 acked=1 saved=1 recover=1.7s
+  trial 02/20  http=502 acked=0 saved=0 recover=1.3s
+  trial 03/20  http=502 acked=0 saved=0 recover=1.1s
+  trial 04/20  http=502 acked=0 saved=0 recover=1.0s
+  trial 05/20  http=502 acked=0 saved=0 recover=0.8s
+  trial 06/20  http=502 acked=0 saved=0 recover=1.2s
+  trial 07/20  http=502 acked=0 saved=0 recover=1.5s
+  trial 08/20  http=502 acked=0 saved=0 recover=1.7s
+  trial 09/20  http=502 acked=0 saved=0 recover=1.3s
+  trial 10/20  http=502 acked=0 saved=0 recover=1.4s
+  trial 11/20  http=502 acked=0 saved=0 recover=1.4s
+  trial 12/20  http=502 acked=0 saved=0 recover=0.9s
+  trial 13/20  http=502 acked=0 saved=0 recover=1.0s
+  trial 14/20  http=502 acked=0 saved=0 recover=1.1s
+  trial 15/20  http=502 acked=0 saved=0 recover=1.3s
+  trial 16/20  http=502 acked=0 saved=0 recover=1.0s
+  trial 17/20  http=502 acked=0 saved=0 recover=1.4s
+  trial 18/20  http=502 acked=0 saved=0 recover=1.2s
+  trial 19/20  http=502 acked=0 saved=0 recover=1.4s
+  trial 20/20  http=502 acked=0 saved=0 recover=1.3s
+>>> E4 micro: acked=1 saved=1 lost=0 <<<
+E4 complete.

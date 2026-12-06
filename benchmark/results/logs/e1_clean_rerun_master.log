@@ -1,0 +1,423 @@
+==========================================================
+ Clean E1 re-run — one variant at a time
+ Variants: event modular micro | Steps: 10,50,100,200 | Hold: 120s
+==========================================================
+--- Stopping all variant stacks + legacy polling ---
+--- Starting ONLY variant: event (+ monitoring) ---
+time="2026-12-05T18:59:38+05:30" level=warning msg="Found orphan containers (polling-app, mongo-polling, redis-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container benchmark-prometheus Running 
+ Container benchmark-grafana Running 
+ Container redis-event Starting 
+ Container mongo-event Starting 
+ Container redis-event Started 
+ Container mongo-event Started 
+ Container redis-event Waiting 
+ Container mongo-event Waiting 
+ Container redis-event Healthy 
+ Container mongo-event Healthy 
+ Container event-app Starting 
+ Container event-app Started 
+ Container mongo-event Waiting 
+ Container redis-event Waiting 
+ Container benchmark-prometheus Waiting 
+ Container benchmark-grafana Waiting 
+ Container event-app Waiting 
+ Container benchmark-grafana Healthy 
+ Container benchmark-prometheus Healthy 
+ Container mongo-event Healthy 
+ Container redis-event Healthy 
+ Container event-app Healthy 
+API probe OK for event (HTTP 200)
+Saved stack evidence → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/logs/e1_event_compose_ps.txt
+>>> E1 event / run1 — start 2026-12-05T13:29:50.889Z <<<
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e1 RUN_LABEL=event_run1
+Variants      : event
+Stages        : 10 → 50 → 100 → 200 users
+HOLD_S/WARMUP : 120/20s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run1-levels.csv
+================================================
+[STAGE] Started users=10 (event) workers/variant=10 gen=1 burst=false
+[WARMUP] 10 users for 20s...
+[HOLD] 10 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run1-levels.csv
+[STAGE SUMMARY] 10u [event] delivered=79 timeouts=0 p50=0.04s p95=0.064s
+[STAGE] Started users=50 (event) workers/variant=50 gen=2 burst=false
+[WARMUP] 50 users for 20s...
+[HOLD] 50 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run1-levels.csv
+[STAGE SUMMARY] 50u [event] delivered=400 timeouts=0 p50=0.036s p95=0.068s
+[STAGE] Started users=100 (event) workers/variant=100 gen=3 burst=false
+[WARMUP] 100 users for 20s...
+[HOLD] 100 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run1-levels.csv
+[STAGE SUMMARY] 100u [event] delivered=796 timeouts=0 p50=0.04s p95=0.09s
+[STAGE] Started users=200 (event) workers/variant=200 gen=4 burst=false
+[WARMUP] 200 users for 20s...
+[HOLD] 200 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run1-levels.csv
+[STAGE SUMMARY] 200u [event] delivered=1595 timeouts=0 p50=0.055s p95=0.151s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run1-levels.csv
+<<< E1 event / run1 — end 2026-12-05T13:39:19.630Z >>>
+>>> E1 event / run2 — start 2026-12-05T13:39:24.671Z <<<
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e1 RUN_LABEL=event_run2
+Variants      : event
+Stages        : 10 → 50 → 100 → 200 users
+HOLD_S/WARMUP : 120/20s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run2-levels.csv
+================================================
+[STAGE] Started users=10 (event) workers/variant=10 gen=1 burst=false
+[WARMUP] 10 users for 20s...
+[HOLD] 10 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run2-levels.csv
+[STAGE SUMMARY] 10u [event] delivered=81 timeouts=0 p50=0.035s p95=0.07s
+[STAGE] Started users=50 (event) workers/variant=50 gen=2 burst=false
+[WARMUP] 50 users for 20s...
+[HOLD] 50 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run2-levels.csv
+[STAGE SUMMARY] 50u [event] delivered=402 timeouts=0 p50=0.035s p95=0.078s
+[STAGE] Started users=100 (event) workers/variant=100 gen=3 burst=false
+[WARMUP] 100 users for 20s...
+[HOLD] 100 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run2-levels.csv
+[STAGE SUMMARY] 100u [event] delivered=799 timeouts=0 p50=0.04s p95=0.083s
+[STAGE] Started users=200 (event) workers/variant=200 gen=4 burst=false
+[WARMUP] 200 users for 20s...
+[HOLD] 200 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run2-levels.csv
+[STAGE SUMMARY] 200u [event] delivered=1606 timeouts=0 p50=0.057s p95=0.175s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run2-levels.csv
+<<< E1 event / run2 — end 2026-12-05T13:48:53.191Z >>>
+>>> E1 event / run3 — start 2026-12-05T13:48:58.227Z <<<
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e1 RUN_LABEL=event_run3
+Variants      : event
+Stages        : 10 → 50 → 100 → 200 users
+HOLD_S/WARMUP : 120/20s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run3-levels.csv
+================================================
+[STAGE] Started users=10 (event) workers/variant=10 gen=1 burst=false
+[WARMUP] 10 users for 20s...
+[HOLD] 10 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run3-levels.csv
+[STAGE SUMMARY] 10u [event] delivered=81 timeouts=0 p50=0.035s p95=0.066s
+[STAGE] Started users=50 (event) workers/variant=50 gen=2 burst=false
+[WARMUP] 50 users for 20s...
+[HOLD] 50 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run3-levels.csv
+[STAGE SUMMARY] 50u [event] delivered=401 timeouts=0 p50=0.036s p95=0.061s
+[STAGE] Started users=100 (event) workers/variant=100 gen=3 burst=false
+[WARMUP] 100 users for 20s...
+[HOLD] 100 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run3-levels.csv
+[STAGE SUMMARY] 100u [event] delivered=800 timeouts=0 p50=0.039s p95=0.082s
+[STAGE] Started users=200 (event) workers/variant=200 gen=4 burst=false
+[WARMUP] 200 users for 20s...
+[HOLD] 200 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run3-levels.csv
+[STAGE SUMMARY] 200u [event] delivered=1601 timeouts=0 p50=0.052s p95=0.156s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-event_run3-levels.csv
+<<< E1 event / run3 — end 2026-12-05T13:58:26.235Z >>>
+--- Stopping event before next variant ---
+--- Starting ONLY variant: modular (+ monitoring) ---
+time="2026-12-05T19:28:41+05:30" level=warning msg="Found orphan containers (polling-app, mongo-polling, redis-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container benchmark-prometheus Running 
+ Container benchmark-grafana Running 
+ Container mongo-modular Starting 
+ Container redis-modular Starting 
+ Container redis-modular Started 
+ Container mongo-modular Started 
+ Container mongo-modular Waiting 
+ Container redis-modular Waiting 
+ Container redis-modular Healthy 
+ Container mongo-modular Healthy 
+ Container modular-app Starting 
+ Container modular-app Started 
+ Container mongo-modular Waiting 
+ Container redis-modular Waiting 
+ Container modular-app Waiting 
+ Container benchmark-grafana Waiting 
+ Container benchmark-prometheus Waiting 
+ Container redis-modular Healthy 
+ Container benchmark-grafana Healthy 
+ Container mongo-modular Healthy 
+ Container benchmark-prometheus Healthy 
+ Container modular-app Healthy 
+API probe OK for modular (HTTP 200)
+Saved stack evidence → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/logs/e1_modular_compose_ps.txt
+>>> E1 modular / run1 — start 2026-12-05T13:58:54.738Z <<<
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e1 RUN_LABEL=modular_run1
+Variants      : modular
+Stages        : 10 → 50 → 100 → 200 users
+HOLD_S/WARMUP : 120/20s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run1-levels.csv
+================================================
+[STAGE] Started users=10 (modular) workers/variant=10 gen=1 burst=false
+[WARMUP] 10 users for 20s...
+[HOLD] 10 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run1-levels.csv
+[STAGE SUMMARY] 10u [modular] delivered=81 timeouts=0 p50=0.037s p95=0.067s
+[STAGE] Started users=50 (modular) workers/variant=50 gen=2 burst=false
+[WARMUP] 50 users for 20s...
+[HOLD] 50 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run1-levels.csv
+[STAGE SUMMARY] 50u [modular] delivered=401 timeouts=0 p50=0.035s p95=0.071s
+[STAGE] Started users=100 (modular) workers/variant=100 gen=3 burst=false
+[WARMUP] 100 users for 20s...
+[HOLD] 100 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run1-levels.csv
+[STAGE SUMMARY] 100u [modular] delivered=798 timeouts=0 p50=0.039s p95=0.086s
+[STAGE] Started users=200 (modular) workers/variant=200 gen=4 burst=false
+[WARMUP] 200 users for 20s...
+[HOLD] 200 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run1-levels.csv
+[STAGE SUMMARY] 200u [modular] delivered=1598 timeouts=0 p50=0.054s p95=0.139s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run1-levels.csv
+<<< E1 modular / run1 — end 2026-12-05T14:08:24.438Z >>>
+>>> E1 modular / run2 — start 2026-12-05T14:08:29.472Z <<<
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e1 RUN_LABEL=modular_run2
+Variants      : modular
+Stages        : 10 → 50 → 100 → 200 users
+HOLD_S/WARMUP : 120/20s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run2-levels.csv
+================================================
+[STAGE] Started users=10 (modular) workers/variant=10 gen=1 burst=false
+[WARMUP] 10 users for 20s...
+[HOLD] 10 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run2-levels.csv
+[STAGE SUMMARY] 10u [modular] delivered=78 timeouts=0 p50=0.036s p95=0.063s
+[STAGE] Started users=50 (modular) workers/variant=50 gen=2 burst=false
+[WARMUP] 50 users for 20s...
+[HOLD] 50 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run2-levels.csv
+[STAGE SUMMARY] 50u [modular] delivered=400 timeouts=0 p50=0.034s p95=0.062s
+[STAGE] Started users=100 (modular) workers/variant=100 gen=3 burst=false
+[WARMUP] 100 users for 20s...
+[HOLD] 100 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run2-levels.csv
+[STAGE SUMMARY] 100u [modular] delivered=800 timeouts=0 p50=0.04s p95=0.103s
+[STAGE] Started users=200 (modular) workers/variant=200 gen=4 burst=false
+[WARMUP] 200 users for 20s...
+[HOLD] 200 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run2-levels.csv
+[STAGE SUMMARY] 200u [modular] delivered=1592 timeouts=0 p50=0.058s p95=0.185s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run2-levels.csv
+<<< E1 modular / run2 — end 2026-12-05T14:17:57.775Z >>>
+>>> E1 modular / run3 — start 2026-12-05T14:18:02.680Z <<<
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e1 RUN_LABEL=modular_run3
+Variants      : modular
+Stages        : 10 → 50 → 100 → 200 users
+HOLD_S/WARMUP : 120/20s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run3-levels.csv
+================================================
+[STAGE] Started users=10 (modular) workers/variant=10 gen=1 burst=false
+[WARMUP] 10 users for 20s...
+[HOLD] 10 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run3-levels.csv
+[STAGE SUMMARY] 10u [modular] delivered=82 timeouts=0 p50=0.037s p95=0.055s
+[STAGE] Started users=50 (modular) workers/variant=50 gen=2 burst=false
+[WARMUP] 50 users for 20s...
+[HOLD] 50 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run3-levels.csv
+[STAGE SUMMARY] 50u [modular] delivered=400 timeouts=0 p50=0.036s p95=0.073s
+[STAGE] Started users=100 (modular) workers/variant=100 gen=3 burst=false
+[WARMUP] 100 users for 20s...
+[HOLD] 100 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run3-levels.csv
+[STAGE SUMMARY] 100u [modular] delivered=798 timeouts=0 p50=0.04s p95=0.084s
+[STAGE] Started users=200 (modular) workers/variant=200 gen=4 burst=false
+[WARMUP] 200 users for 20s...
+[HOLD] 200 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run3-levels.csv
+[STAGE SUMMARY] 200u [modular] delivered=1600 timeouts=0 p50=0.051s p95=0.16s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-modular_run3-levels.csv
+<<< E1 modular / run3 — end 2026-12-05T14:27:31.133Z >>>
+--- Stopping modular before next variant ---
+--- Starting ONLY variant: micro (+ monitoring) ---
+time="2026-12-05T19:57:46+05:30" level=warning msg="Found orphan containers (polling-app, mongo-polling, redis-polling) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container benchmark-prometheus Running 
+ Container benchmark-grafana Running 
+ Container mongo-micro Starting 
+ Container redis-micro Starting 
+ Container mongo-micro Started 
+ Container mongo-micro Waiting 
+ Container redis-micro Started 
+ Container redis-micro Waiting 
+ Container mongo-micro Waiting 
+ Container redis-micro Waiting 
+ Container mongo-micro Waiting 
+ Container redis-micro Waiting 
+ Container mongo-micro Waiting 
+ Container redis-micro Healthy 
+ Container redis-micro Healthy 
+ Container redis-micro Healthy 
+ Container mongo-micro Healthy 
+ Container goal-service Starting 
+ Container mongo-micro Healthy 
+ Container telemetry-service Starting 
+ Container mongo-micro Healthy 
+ Container workout-service Starting 
+ Container mongo-micro Healthy 
+ Container notification-service Starting 
+ Container goal-service Started 
+ Container notification-service Started 
+ Container telemetry-service Started 
+ Container workout-service Started 
+ Container telemetry-service Waiting 
+ Container goal-service Waiting 
+ Container notification-service Waiting 
+ Container workout-service Waiting 
+ Container goal-service Healthy 
+ Container telemetry-service Healthy 
+ Container notification-service Healthy 
+ Container workout-service Healthy 
+ Container gateway Starting 
+ Container gateway Started 
+ Container benchmark-prometheus Waiting 
+ Container benchmark-grafana Waiting 
+ Container goal-service Waiting 
+ Container gateway Waiting 
+ Container telemetry-service Waiting 
+ Container workout-service Waiting 
+ Container mongo-micro Waiting 
+ Container redis-micro Waiting 
+ Container notification-service Waiting 
+ Container telemetry-service Healthy 
+ Container notification-service Healthy 
+ Container redis-micro Healthy 
+ Container benchmark-grafana Healthy 
+ Container workout-service Healthy 
+ Container goal-service Healthy 
+ Container benchmark-prometheus Healthy 
+ Container mongo-micro Healthy 
+ Container gateway Healthy 
+API probe OK for micro (HTTP 200)
+Saved stack evidence → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/logs/e1_micro_compose_ps.txt
+>>> E1 micro / run1 — start 2026-12-05T14:28:32.826Z <<<
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e1 RUN_LABEL=micro_run1
+Variants      : micro
+Stages        : 10 → 50 → 100 → 200 users
+HOLD_S/WARMUP : 120/20s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run1-levels.csv
+================================================
+[STAGE] Started users=10 (micro) workers/variant=10 gen=1 burst=false
+[WARMUP] 10 users for 20s...
+[HOLD] 10 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run1-levels.csv
+[STAGE SUMMARY] 10u [micro] delivered=80 timeouts=0 p50=0.07s p95=0.32s
+[STAGE] Started users=50 (micro) workers/variant=50 gen=2 burst=false
+[WARMUP] 50 users for 20s...
+[HOLD] 50 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run1-levels.csv
+[STAGE SUMMARY] 50u [micro] delivered=400 timeouts=0 p50=0.523s p95=2.457s
+[STAGE] Started users=100 (micro) workers/variant=100 gen=3 burst=false
+[WARMUP] 100 users for 20s...
+[HOLD] 100 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run1-levels.csv
+[STAGE SUMMARY] 100u [micro] delivered=45 timeouts=541 p50=6.31s p95=7.722s
+[STAGE] Started users=200 (micro) workers/variant=200 gen=4 burst=false
+[WARMUP] 200 users for 20s...
+[HOLD] 200 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run1-levels.csv
+[STAGE SUMMARY] 200u [micro] delivered=0 timeouts=1233 p50=s p95=s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run1-levels.csv
+<<< E1 micro / run1 — end 2026-12-05T14:38:15.213Z >>>
+>>> E1 micro / run2 — start 2026-12-05T14:38:20.241Z <<<
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e1 RUN_LABEL=micro_run2
+Variants      : micro
+Stages        : 10 → 50 → 100 → 200 users
+HOLD_S/WARMUP : 120/20s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run2-levels.csv
+================================================
+[STAGE] Started users=10 (micro) workers/variant=10 gen=1 burst=false
+[WARMUP] 10 users for 20s...
+[HOLD] 10 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run2-levels.csv
+[STAGE SUMMARY] 10u [micro] delivered=79 timeouts=0 p50=0.052s p95=0.369s
+[STAGE] Started users=50 (micro) workers/variant=50 gen=2 burst=false
+[WARMUP] 50 users for 20s...
+[HOLD] 50 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run2-levels.csv
+[STAGE SUMMARY] 50u [micro] delivered=394 timeouts=0 p50=0.208s p95=0.979s
+[STAGE] Started users=100 (micro) workers/variant=100 gen=3 burst=false
+[WARMUP] 100 users for 20s...
+[HOLD] 100 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run2-levels.csv
+[STAGE SUMMARY] 100u [micro] delivered=228 timeouts=380 p50=6.098s p95=7.784s
+[STAGE] Started users=200 (micro) workers/variant=200 gen=4 burst=false
+[WARMUP] 200 users for 20s...
+[HOLD] 200 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run2-levels.csv
+[STAGE SUMMARY] 200u [micro] delivered=0 timeouts=1218 p50=s p95=s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run2-levels.csv
+<<< E1 micro / run2 — end 2026-12-05T14:48:02.504Z >>>
+>>> E1 micro / run3 — start 2026-12-05T14:48:07.603Z <<<
+================================================
+PulseFlow Load Generator v3-three-variant
+EXP=e1 RUN_LABEL=micro_run3
+Variants      : micro
+Stages        : 10 → 50 → 100 → 200 users
+HOLD_S/WARMUP : 120/20s
+Burst mode    : false
+Replicas      : 1 (CPU limit: 1.0)
+CSV           : /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run3-levels.csv
+================================================
+[STAGE] Started users=10 (micro) workers/variant=10 gen=1 burst=false
+[WARMUP] 10 users for 20s...
+[HOLD] 10 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run3-levels.csv
+[STAGE SUMMARY] 10u [micro] delivered=80 timeouts=0 p50=0.066s p95=0.341s
+[STAGE] Started users=50 (micro) workers/variant=50 gen=2 burst=false
+[WARMUP] 50 users for 20s...
+[HOLD] 50 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run3-levels.csv
+[STAGE SUMMARY] 50u [micro] delivered=400 timeouts=0 p50=0.198s p95=1.33s
+[STAGE] Started users=100 (micro) workers/variant=100 gen=3 burst=false
+[WARMUP] 100 users for 20s...
+[HOLD] 100 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run3-levels.csv
+[STAGE SUMMARY] 100u [micro] delivered=208 timeouts=395 p50=4.966s p95=7.814s
+[STAGE] Started users=200 (micro) workers/variant=200 gen=4 burst=false
+[WARMUP] 200 users for 20s...
+[HOLD] 200 users for 120s (measuring)...
+[CSV] Appended 1 rows → /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run3-levels.csv
+[STAGE SUMMARY] 200u [micro] delivered=0 timeouts=1147 p50=s p95=s
+[ALL STAGES COMPLETED] Results saved to /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/e1-micro_run3-levels.csv
+<<< E1 micro / run3 — end 2026-12-05T14:57:54.275Z >>>
+--- Stopping micro before next variant ---
+Running aggregate...
+Scanning results directory: /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results
+Found 9 benchmark CSV file(s): e1-event_run1-levels.csv, e1-event_run2-levels.csv, e1-event_run3-levels.csv, e1-micro_run1-levels.csv, e1-micro_run2-levels.csv, e1-micro_run3-levels.csv, e1-modular_run1-levels.csv, e1-modular_run2-levels.csv, e1-modular_run3-levels.csv
+[OK] Generated CSV summary: /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/summary.csv
+[OK] Generated Markdown summary: /mnt/c/Users/soura/OneDrive/Documentos/GitHub/Fitness_Tracking_System/benchmark/results/summary.md
+E1 clean re-run COMPLETE.
