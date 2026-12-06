@@ -360,19 +360,19 @@ Not applicable — fault isolation is a binary property at a given fault, not a 
 
 ## 6. Architecture Decision Record: Our Recommendation
 
-### ADR-007: Recommended Architecture for PulseFlow
+### ADR-007: Candidate Production Architecture for PulseFlow (Proposed)
 
 | Field | Content |
 |---|---|
-| **Title** | Use Event-Driven architecture for PulseFlow at ≤200 concurrent users |
-| **Status** | Proposed (pending team sign-off — see Section 10) |
-| **Context** | We compared three architectures under equal resource constraints (1.0 CPU total per variant, 512 MB per service / 256 MB gateway, GOAL_CPU_MS=10, 10–200 users, 3 runs, clean re-run 2026-12-05). Event-Driven achieved p95 delivery latency of 66–156 ms across all load steps with zero timeouts. Modular Monolith was nearly tied (63–160 ms, also zero timeouts). Microservices collapsed at 100 users (7,784 ms p95, 65.5% timeouts; 100% timeouts at 200). Source: `benchmark/results/summary.md`. |
-| **Decision** | Deploy Event-Driven (`Event_Driven/Event_Backend`) as the production backend for the current load range (≤200 concurrent users). |
-| **Alternatives considered** | **Modular Monolith:** simpler to debug (direct call stack), better fault isolation for the notification module than the monolith form of Event-Driven, but synchronous GOAL_CPU_MS blocking causes earlier degradation. Recommended **if** responsiveness target is relaxed to 400 ms and load is ≤100 users. **Microservices:** best fault isolation for individual services, independent deployability, but 3-hop critical path made it unusable at 100+ users on equal resources. Recommended **only if** a scale-out round (E2) shows selective goal-service replication brings p95 degradation back under 20% — that experiment is in progress. |
-| **Consequences (trade-offs)** | **Better:** p95 ≤156 ms at 200 users with zero timeouts; lowest degradation (+136% vs Modular +154%). **Worse:** Acknowledged steps before DB write creates a durability window (H4 — not fully tested); cannot scale replicas without adding a message broker; in-process EventBus loses events on crash. |
-| **Governance / compliance** | Monitor `delivery_p95_seconds` in Grafana; alert if it exceeds 200 ms. If load exceeds 400 users, run scale-out round 2 and re-evaluate. If durability requirement tightens, switch ingest to synchronous DB write (Modular pattern) or add a message broker. |
-| **Related ADRs** | ADR-001 (three styles, one decision), ADR-002 (sync HTTP in Microservices), ADR-003 (Redis Pub/Sub hub), ADR-004 (module boundaries), ADR-005 (database per service), ADR-006 (GOAL_CPU_MS controlled variable) |
-| **When to revisit** | If peak concurrent users exceeds 400, or if goal evaluation CPU cost increases beyond 20 ms, or if durability SLA requires zero acknowledged-but-unsaved steps. |
+| **Title** | Select Modular Monolith or Event-Driven for PulseFlow at <=200 concurrent users |
+| **Status** | **Proposed** (pending team choice between Event-Driven and Modular Monolith) |
+| **Context** | Under equal resource limits (1.0 total CPU, `GOAL_CPU_MS=10` ms, 10–200 concurrent users, median of 3 sequential runs in `benchmark/results/summary.md`), **Event-Driven** and **Modular Monolith** achieved virtually identical delivery latency (**66 ms vs 63 ms** p95 at 10u; **68 ms vs 71 ms** at 50u; **83 ms vs 86 ms** at 100u; **156 ms vs 160 ms** at 200u) with **0% timeouts**. **Microservices** degraded sharply (**341 ms** at 10u, **1,330 ms** at 50u, **7,784 ms** with **65.5%** timeouts at 100u, and **100%** timeouts at 200u under the 0.35-CPU `goal-service` split and 1 s downstream timeout). Both monoliths crossed the 20% degradation threshold at **100 users** (`+25.8%` Event, `+36.5%` Modular). |
+| **Decision** | **Proposed:** Deploy a single-process Node.js monolith (**Modular Monolith** if synchronous pre-ack persistence and strict module facades are prioritized; **Event-Driven** if async event decoupling is prioritized) for <=200 concurrent users; do not deploy Microservices on a 1.0-CPU budget. |
+| **Alternatives considered** | **1. Event-Driven:** 66–156 ms p95, 0% timeouts (`benchmark/results/summary.md`), but acknowledges HTTP 200 before DB write in code and cannot replicate without a broker. **2. Modular Monolith:** 63–160 ms p95, 0% timeouts, persists before HTTP 200 in code, enforces boundaries (`check-modules.js`), and supports multi-replica SSE via `RedisHub`. **3. Microservices:** Per-service DB/process isolation (`check-databases.js`), but 3 HTTP hops + 0.35-CPU `goal-service` + 1 s timeout caused 65.5–100% timeouts at 100–200u. |
+| **Consequences (trade-offs)** | **Better:** Sub-90 ms p95 up to 100u and <=160 ms at 200u with 0 timeouts (`benchmark/results/summary.md`); simpler 1-app deployment. **Worse:** Exceeds 20% degradation at >=100u; single-process fault domain (H3 not tested). |
+| **Governance / compliance** | Run `node Modular_Monolith/Modular_Backend/scripts/check-modules.js` in CI; alert in Grafana if `notify_delivery_seconds` p95 exceeds **100 ms**. |
+| **Related ADRs** | `ADR-001` through `ADR-006` in `docs/adr/`. |
+| **When to revisit** | Sustained load >100–200 concurrent users, `GOAL_CPU_MS` >10 ms, or Round 2 scale-out tests showing scaled `goal-service` outperforms monolith replicas. |
 
 ---
 
@@ -572,15 +572,14 @@ Use a **new userId** every demo: `demo_$(Get-Date -Format "HHmmss")`. Record a b
 
 ## 10. Open Items
 
-- [x] **ADR-001** (three styles, one differing decision) written → `docs/adr/ADR-001-three-styles-single-decision.md`.
-- [x] **ADR-006** (GOAL_CPU_MS controlled variable) written → `docs/adr/ADR-006-goal-cpu-ms-controlled-variable.md`. The recommendation ADR is renumbered to **ADR-007**.
-- [x] **E1 clean re-run** completed (2026-12-05): one variant at a time, 3 runs × 10/50/100/200 users; replaced the contaminated 2026-11-26 CSVs (archived in `benchmark/results/legacy_e1_20261126/`). All numbers in Sections 1, 4, 5 and ADR-007 refreshed from the new `summary.md`.
-- [ ] **TODO(team):** E4 Durability experiment (kill-after-200, 20 trials per variant) not completed. H4 is unverified. Scheduled after E1.
-- [ ] **TODO(team):** E2 Scale-out (replicate goal-service / Modular app / Event replicas). Scheduled after E1+E4; H2 verdict is **not tested** until it runs.
-- [ ] **TODO(team):** E3 monolith fault injection (`FAULT_NOTIFICATIONS=1`) not completed. H3 is only half-tested. Scheduled after E1.
-- [ ] **TODO(team):** Add Grafana screenshots to `docs/img/` (Rows 1–3 from E1 run) and link them in Section 5.
-- [ ] **TODO(team):** Add Week 5 architecture diagram (original charter diagram) to `docs/img/` with its date, then fill in Section 3.1.
-- [ ] **TODO(team):** Confirm team archetype (A/B/C/D) for the title block.
+- [x] **ADR-001** through **ADR-006** documented in `docs/adr/`.
+- [x] **E1 clean re-run** completed (2026-12-05): 3 sequential runs x 10/50/100/200 users (`benchmark/results/summary.md`).
+- [x] **E4 durability trials** completed (2026-12-05): 20 kill-after-200 trials per variant (`benchmark/results/e4_durability-*.csv`, 0/20 lost).
+- [ ] **TODO(team):** Confirm team archetype and submission date in the title block.
+- [ ] **TODO(team):** Add exact dates to the two early whiteboard photos in Section 3.1 (`docs/img/early_architecture_board.jpg` and `docs/img/early_sprint_board.jpg`) and commit both images under `docs/img/`.
+- [ ] **TODO(team):** Decide between **Event-Driven** and **Modular Monolith** in `ADR-007` (Section 6) and update status from `Proposed` to `Accepted`.
+- [ ] **TODO(team):** Record a backup video of the `compare.html` race and Grafana dashboard and record its path in Section 9.
+- [ ] **TODO(team):** Optional before viva: re-run E3 with verified `FAULT_NOTIFICATIONS=1` and fixed baseline probes, re-run E4 under active `GOAL_CPU_MS=10` load, run E2 Round 2 scale-out (`goal-service` +0.35 CPU), and re-run E8 burst.
 
 ---
 
