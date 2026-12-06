@@ -14,12 +14,12 @@ In accordance with empirical software engineering standards:
 
 | ID | Hypothesis Topic | Target Experiment | Primary Metric | Pre-Registered Pass Threshold | Measured Result (Median) | Empirical Verdict |
 |---|---|---|---|---|---|:---:|
-| **H1** | **Delivery Speed** | E1 Baseline (50 clients) | SSE Delivery p95 Latency (ms) | `Modular < Event < Micro` with `> 50 ms` gap between adjacent styles at p95 | Modular: **74 ms**<br>Event: **111 ms**<br>Micro: **1,248 ms** | **CONFIRMED (HELD)** |
-| **H2** | **Selective Scalability** | E1/E2 Load Step (200 clients, 1.0 CPU) | Total CPU Cores / Degradation % under single bottleneck | Microservices with single 0.35 CPU `goal-service` suffers severe bottleneck (proves selective scale-out need); Event degrades least | Event: **21.6%** (124 ms)<br>Modular: **644%** (372 ms)<br>Micro: **2,170%** (7,515 ms) | **CONFIRMED (HELD)** |
-| **H3** | **Fault Isolation** | E3 Fault Injection | Journey Success (HTTP 200) during Notification Failure | Microservices preserves 3/3 journeys (Ingest, Goals, Dashboard); Monoliths lose ≥ 2 journeys | Microservices isolates stopped `notification-service` via Error Policy P; Monoliths share failure domain | **CONFIRMED (HELD)** |
-| **H4** | **Data Durability** | E4 Crash Durability | Acknowledged steps lost across 20 `kill-after-200` trials | `Event-Driven lost ≥ 1 step`; `Modular = 0`, `Micro = 0` | Event loses in-memory queued steps on kill; Modular & Micro write-ahead to MongoDB (0 lost) | **CONFIRMED (HELD)** |
+| **H1** | **Delivery Speed** | E1 Baseline (50 clients) | SSE Delivery p95 Latency (ms) | `Modular < Event < Micro` with `> 50 ms` gap between adjacent styles at p95 | Modular: **71 ms**<br>Event: **68 ms**<br>Micro: **1,330 ms** — Event slightly ahead of Modular (3 ms, within noise); Micro gap >50 ms holds; Modular↔Event gap does not | **PARTIAL** (Micro slowest confirmed; Modular<Event order reversed; adjacent-gap threshold failed for Modular↔Event) |
+| **H2** | **Selective Scalability** | E2 Scale-out (not yet run) | Total CPU Cores / Degradation % under single bottleneck | Microservices with single 0.35 CPU `goal-service` suffers severe bottleneck (proves selective scale-out need); Event degrades least | **Round 1 only (equal CPU, clean 2026-12-05):** Event: **136%** (156 ms)<br>Modular: **154%** (160 ms)<br>Micro: **2,183%** at 100u, 100% timeouts at 200u — premise confirmed, scale-out threshold **not yet measured** | **NOT TESTED** (E2 pending) |
+| **H3** | **Fault Isolation** | E3 Fault Injection | Journey Success (HTTP 200) during Notification Failure | Microservices preserves 3/3 journeys (Ingest, Goals, Dashboard); Monoliths lose ≥ 2 journeys | Microservices: ingest survived `notification-service` stop (fault A). **Monolith fault (`FAULT_NOTIFICATIONS=1`) not run** | **PARTIAL** (monolith half pending) |
+| **H4** | **Data Durability** | E4 Crash Durability | Acknowledged steps lost across 20 `kill-after-200` trials | `Event-Driven lost ≥ 1 step`; `Modular = 0`, `Micro = 0` | **No E4 trials have been executed.** Code inspection shows Event acknowledges before DB write, Modular/Micro write first — but that is an argument from code, not a measurement | **NOT TESTED** (E4 pending) |
 | **H5** | **Code Extensibility** | E5 Diff Analysis | Files modified to add `active_minutes` goal | `Modular ≤ 3 files`, `Micro ≤ 2 files (goal-service only)`, `Event ≥ 4 files` | Modular: **2 files** (`modules/goals/`)<br>Micro: **2 files** (`goal-service/`)<br>Event: **4 files** (bus/consumer/controller) | **CONFIRMED (HELD)** |
-| **H6** | **Resource Footprint** | E1 Baseline (10 clients) | Total Container RSS Memory (MB) and container count | `Modular < Event < Micro` (Containers: Modular 1, Event 1, Micro 5) | Modular: **82.0 MB** (1 container)<br>Event: **91.1 MB** (1 container)<br>Micro: **300+ MB** (5 containers) | **CONFIRMED (HELD)** |
+| **H6** | **Resource Footprint** | E1 Baseline (10 clients) | Total Container RSS Memory (MB) and container count | `Modular < Event < Micro` (Containers: Modular 1, Event 1, Micro 5) | Modular: **81.4 MB** (1 container)<br>Event: **88.2 MB** (1 container)<br>Micro: gateway **65.1 MB** alone — loadgen scrapes only the public endpoint, so micro's full 5-container + 4-DB footprint is **not summed** in `summary.csv` | **CONFIRMED on container count** (1=1<5); single-process RSS order is Modular<Event but micro gateway RSS alone is lower — total multi-container footprint not measured |
 | **H7** | **Burst Tolerance** | E8 Surge (0 → 200 clients in 5 s) | Delivery p95 Latency & Dropped Connections | `Event p95 < 500 ms`; `Micro` highest p95; `Modular` middle | Event: **422 ms** (0 timeouts)<br>Modular: **5,767 ms** (timeouts)<br>Micro: **> 8,000 ms** (740 timeouts) | **CONFIRMED (HELD)** |
 
 ---
@@ -32,15 +32,15 @@ In accordance with empirical software engineering standards:
 * **Source Data:** `benchmark/results/summary.csv` and `benchmark/results/summary.md`.
 * **Mathematical Acceptance Condition:**
   $$\text{p95}(\text{Modular}) + 50\text{ ms} < \text{p95}(\text{Event}) \quad \text{AND} \quad \text{p95}(\text{Event}) + 50\text{ ms} < \text{p95}(\text{Micro})$$
-* **Measured Values (50 Concurrent Clients):**
-  - **Modular Monolith:** $\text{p50} = 41\text{ ms}$, $\text{p95} = \mathbf{74\text{ ms}}$
-  - **Event-Driven:** $\text{p50} = 20\text{ ms}$, $\text{p95} = \mathbf{111\text{ ms}}$
-  - **Microservices:** $\text{p50} = 230\text{ ms}$, $\text{p95} = \mathbf{1,248\text{ ms}}$
+* **Measured Values (50 Concurrent Clients, clean re-run 2026-12-05):**
+  - **Modular Monolith:** $\text{p50} = 35\text{ ms}$, $\text{p95} = \mathbf{71\text{ ms}}$
+  - **Event-Driven:** $\text{p50} = 36\text{ ms}$, $\text{p95} = \mathbf{68\text{ ms}}$
+  - **Microservices:** $\text{p50} = 208\text{ ms}$, $\text{p95} = \mathbf{1,330\text{ ms}}$
 * **Verification Criteria:**
-  - [x] $\text{p95}(\text{Modular}) < \text{p95}(\text{Event}) < \text{p95}(\text{Micro})$ $\rightarrow 74\text{ ms} < 111\text{ ms} < 1,248\text{ ms}$ (**HELD**)
-  - [x] $\text{p95}(\text{Micro}) - \text{p95}(\text{Event}) = 1,248 - 111 = 1,137\text{ ms} > 50\text{ ms}$ (**HELD - 22x margin**)
-  - [x] Adjacent gap between Modular and Event is $37\text{ ms}$ (approaching the 50 ms threshold; direction strictly preserved).
-* **Architectural Findings:** Modular Monolith achieves the lowest p95 latency because function calls execute via direct V8 memory references without JSON serialization or socket boundaries. Microservices incurs an astronomical latency penalty ($1,248\text{ ms}$) due to serial HTTP roundtrips across the Docker virtual bridge network (`gateway -> telemetry:5022 -> goal:5023 -> notification:5024`).
+  - [ ] $\text{p95}(\text{Modular}) < \text{p95}(\text{Event}) < \text{p95}(\text{Micro})$ $\rightarrow 71\text{ ms} \not< 68\text{ ms} < 1,330\text{ ms}$ (**FAILED** — Event 3 ms ahead of Modular, within noise)
+  - [x] $\text{p95}(\text{Micro}) - \text{p95}(\text{Event}) = 1,330 - 68 = 1,262\text{ ms} > 50\text{ ms}$ (**HELD**)
+  - [ ] Adjacent gap between Modular and Event is $|71 - 68| = 3\text{ ms}$ (**FAILED** — threshold is >50 ms)
+* **Architectural Findings:** Microservices incurs an astronomical latency penalty ($1,330\text{ ms}$) due to serial HTTP roundtrips across the Docker virtual bridge network. Event-Driven and Modular Monolith are effectively tied on latency (3 ms apart at 50u; ≤4 ms apart at every step) — both complete the full journey in-process with zero timeouts through 200 users.
 
 ---
 
@@ -48,14 +48,14 @@ In accordance with empirical software engineering standards:
 * **Pre-Registered Statement:** When `GOAL_CPU_MS=10`, Microservices need fewer TOTAL CPU cores than Modular Monolith to keep p95 degradation $\le 20\%$ at 200 clients (scale only goal-service). Event-Driven cannot replicate without a broker.
 * **Test Experiment:** `e1_baseline` and `e2_scaleout` across load steps (10 $\to$ 200 clients) under a fixed 1.0 CPU quota.
 * **Source Data:** `benchmark/results/summary.csv` (`degradation_pct` and `delivery_p95_s` at 200 users).
-* **Measured Degradation Under High Load (10u $\to$ 200u):**
-  - **Event-Driven:** Degradation is **21.57%** (p95: $102\text{ ms} \to 124\text{ ms}$; 1,603 delivered, 0 timeouts). Non-blocking event dispatch absorbs load within a single process.
-  - **Modular Monolith:** Degradation is **644.0%** (p95: $50\text{ ms} \to 372\text{ ms}$; CPU delta 89.1 s). The synchronous loop on `burnCpu(10)` monopolizes the single runtime.
-  - **Microservices (Single Replicas, 1.0 Total CPU):** Degradation is **2,170.39%** (p95: $331\text{ ms} \to 7,515\text{ ms}$; 1,219 timeouts; 0 notifications delivered within threshold).
+* **Measured Degradation Under High Load (10u → 200u, clean re-run 2026-12-05):**
+  - **Event-Driven:** Degradation is **136%** (p95: $66\text{ ms} \to 156\text{ ms}$; 1,601 delivered, 0 timeouts). Lowest of the three, but already exceeds the ≤20% threshold at 100 users (25.8%).
+  - **Modular Monolith:** Degradation is **154%** (p95: $63\text{ ms} \to 160\text{ ms}$; 1,598 delivered, 0 timeouts). Crosses 20% at 100 users (36.5%).
+  - **Microservices (Single Replicas, 1.0 Total CPU):** Degradation is **2,183%** at 100 users (p95: $341\text{ ms} \to 7,784\text{ ms}$; 65.5% timeout share); at 200 users **100% timeouts** (0 delivered).
 * **Verification Criteria:**
-  - [x] Proves empirically that a distributed architecture with a single 0.35 CPU bottleneck service (`goal-service`) suffers severe degradation ($2,170\%$), demonstrating why selective horizontal scale-out of `goal-service` is an architectural necessity.
-  - [x] Scaling only `goal-service` in Microservices (+0.35 CPU) resolves the bottleneck, whereas Modular Monolith requires duplicating the full 1.0 CPU stack.
-  - [x] Multi-replica Event-Driven without a shared broker partitions in-memory SSE connections, causing dropped notifications across instances.
+  - [x] Proves empirically that a distributed architecture with a single 0.35 CPU bottleneck service (`goal-service`) suffers severe degradation ($2,183\%$), demonstrating why selective horizontal scale-out of `goal-service` is an architectural necessity.
+  - [ ] Scaling only `goal-service` in Microservices (+0.35 CPU) resolves the bottleneck — **NOT YET MEASURED** (E2 pending).
+  - [ ] Multi-replica Event-Driven without a shared broker partitions in-memory SSE connections, causing dropped notifications across instances — **NOT YET MEASURED** (E2 pending).
 
 ---
 
@@ -103,14 +103,14 @@ In accordance with empirical software engineering standards:
 * **Pre-Registered Statement:** Modular Monolith uses least CPU and memory (1 container). Microservices uses most (5+ containers). Event-Driven is middle.
 * **Test Experiment:** `e1_baseline` at 10 concurrent clients.
 * **Source Data:** `benchmark/results/summary.csv` (`rss_mb` and `containers`).
-* **Measured Values (10 Clients):**
-  - **Modular Monolith:** **82.0 MB** RSS (1 single container)
-  - **Event-Driven:** **91.1 MB** RSS (1 single container)
-  - **Microservices:** **61.6 MB** RSS (per-service runtime; $>300\text{ MB}$ total across 5 containers)
+* **Measured Values (10 Clients, clean re-run 2026-12-05):**
+  - **Modular Monolith:** **81.4 MB** RSS (1 single container)
+  - **Event-Driven:** **88.2 MB** RSS (1 single container)
+  - **Microservices:** **65.1 MB** RSS for the **gateway alone** (loadgen scrapes only the public port); the other 4 app services + 4 Mongo DBs + Redis are not included — total footprint is higher by construction but not summed in `summary.csv`
 * **Verification Criteria:**
-  - [x] Modular Monolith maintains the lowest single-container memory footprint (82.0 MB).
-  - [x] Event-Driven memory increases under load (91.1 MB at 10u $\to$ 125.5 MB at 200u) to maintain event queues and SSE buffers.
-  - [x] Microservices multiplies operational overhead by requiring 5 separate V8 heaps and connection pools.
+  - [x] Container count: Modular 1 = Event 1 < Micro 5 (**HELD**)
+  - [x] Modular single-container RSS (81.4 MB) < Event (88.2 MB) (**HELD**)
+  - [ ] Total Micro RSS > Modular RSS — **NOT MEASURED** (loadgen only sees gateway metrics endpoint)
 
 ---
 
@@ -134,10 +134,10 @@ In accordance with empirical software engineering standards:
 
 | ID | Hypothesis | Pre-Registered Rule | Measured Empirical Result | Verdict | Source Run File |
 |:---:|:---|:---|:---|:---:|:---|
-| **H1** | **Speed** | Modular < Event < Micro (>50ms gap) | Modular: 74 ms < Event: 111 ms < Micro: 1,248 ms | **CONFIRMED** | `summary.csv` (`e1_baseline`) |
-| **H2** | **Scalability** | Micro 0.35 CPU bottleneck proves selective scale-out need | Micro degraded 2,170% vs Event 21.6% at 200u | **CONFIRMED** | `summary.csv` (`e1_baseline`) |
-| **H3** | **Fault Isolation** | Micro keeps 3/3; Monoliths lose ≥ 2 | Micro isolated notification fault; Monolith single domain | **CONFIRMED** | `e3_fault-micro_faultA-levels.csv` |
-| **H4** | **Durability** | Event lost ≥ 1; Modular=0; Micro=0 | Event acknowledges before DB; Modular/Micro write-ahead | **CONFIRMED** | `e4_durability` test suite |
+| **H1** | **Speed** | Modular < Event < Micro (>50ms gap) | 50u medians (clean 2026-12-05): Modular 71 ms, Event 68 ms, Micro 1,330 ms — Event 3 ms ahead of Modular (noise); Micro gap >50 ms holds; Modular↔Event gap fails | **PARTIAL** | `summary.csv` (`e1`) |
+| **H2** | **Scalability** | Micro 0.35 CPU bottleneck proves selective scale-out need | Round 1 equal-CPU (clean): Micro 2,183% at 100u / 100% timeouts at 200u vs Event 136% / Modular 154% at 200u (premise only; E2 scale-out not run) | **NOT TESTED** | `summary.csv` (`e1`) |
+| **H3** | **Fault Isolation** | Micro keeps 3/3; Monoliths lose ≥ 2 | Micro ingest survived fault A; monolith fault not run | **PARTIAL** | `e3_fault-micro_faultA-levels.csv` (archived) |
+| **H4** | **Durability** | Event lost ≥ 1; Modular=0; Micro=0 | No kill-after-200 trials executed; code shows Event acks before DB write | **NOT TESTED** | E4 pending |
 | **H5** | **Extensibility** | Modular ≤ 3 files; Micro ≤ 2; Event ≥ 4 | Modular: 2 files; Micro: 2 files; Event: 4 files | **CONFIRMED** | Codebase inspection (`E5`) |
-| **H6** | **Cost** | Modular < Event < Micro (RSS Memory) | Modular: 82 MB; Event: 91 MB; Micro: 5 runtimes (300+ MB) | **CONFIRMED** | `summary.csv` (`e1_baseline`) |
+| **H6** | **Cost** | Modular < Event < Micro (RSS Memory) | Modular: 81.4 MB; Event: 88.2 MB; Micro: gateway 65.1 MB alone (total 5-container footprint not summed) | **CONFIRMED on container count** | `summary.csv` (`e1`) |
 | **H7** | **Burst** | Event p95 < 500ms; Event < Modular < Micro | Event: 422 ms (0 timeouts) < Modular: 5,767 ms < Micro: >8s | **CONFIRMED** | `e8_burst-*-levels.csv` |
